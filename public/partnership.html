@@ -30,7 +30,7 @@
 <body>
   <header class="top"><a class="brand" href="/"><span class="mark">L</span><span>LOVARA <small>باقات الشراكة</small></span></a><a class="back" href="/">العودة إلى LOVARA</a></header>
   <main class="wrap">
-    <section class="hero"><div class="eyebrow">برنامج الشراكة</div><h1>اختاري باقتك وابدئي البيع.</h1><p>اختاري باقة تناسب حجم متجرك. يتفعّل المتجر تلقائيًا بعد نجاح الدفع عبر Visa؛ أما فودافون كاش والتجربة المجانية فتخضع لمراجعة الإدارة.</p></section>
+    <section class="hero"><div class="eyebrow">برنامج الشراكة</div><h1>اختاري باقتك وابدئي البيع.</h1><p>اختاري باقة تناسب حجم متجرك. يتفعّل المتجر تلقائيًا بعد نجاح الدفع عبر Visa. المراجعة اليدوية مخصصة للتجربة المجانية لمدة 7 أيام فقط.</p></section>
     <div class="grid">
       <section class="card">
         <div class="steps"><b>١</b><strong>اختيار الباقة</strong><span></span><i>٢ الدفع أو التجربة</i><span></span><i>٣ تفعيل المتجر</i></div>
@@ -48,6 +48,7 @@
           <div class="field full"><label for="storeImage">صورة المتجر <i>*</i></label><input id="storeImage" type="file" accept="image/*" required><p class="hint">تُستخدم الصورة في صفحة متجرك بعد الموافقة.</p></div>
         </div>
         <div id="paymentArea" class="hidden">
+          <p class="hint" id="paidActivationHint">الباقات المدفوعة تُفعّل تلقائيًا بعد تأكيد نجاح الدفع من XPay.</p>
           <div id="paymentMethods" class="methods" hidden>
             <button class="method active" id="visaMethod" type="button"><strong>فيزا / بطاقة بنكية</strong><small>دفع عبر بوابة XPay</small></button>
             <button class="method" id="vodafoneMethod" type="button"><strong>فودافون كاش</strong><small>حوّلي المبلغ وأرسلي صورة التحويل على واتساب</small></button>
@@ -58,7 +59,7 @@
         </div>
         <div id="notice" class="notice" role="status" aria-live="polite"></div>
       </section>
-      <aside class="side"><div class="eyebrow">ملخص الباقات</div><h3>اختاري المساحة<br><em>التي تناسب متجرك.</em></h3><div class="price"><b id="summaryPrice">—</b><span id="summaryTerm">اختاري باقة<br>لعرض المدة والمزايا</span></div><p id="summaryPerks" class="benefit"></p><hr><div class="benefit">Plus: حتى 20 منتجًا — 105 جنيه لشهر</div><div class="benefit">Super Plus: حتى 75 منتجًا — 225 جنيهًا لثلاثة أشهر</div><div class="benefit">Premium: حتى 150 منتجًا — 555 جنيهًا لستة أشهر</div><div class="benefit">الدفع بالفيزا عبر XPay أو فودافون كاش</div><div class="benefit">Visa: تفعيل تلقائي بعد النجاح · فودافون كاش: مراجعة الإدارة</div></aside>
+      <aside class="side"><div class="eyebrow">ملخص الباقات</div><h3>اختاري المساحة<br><em>التي تناسب متجرك.</em></h3><div class="price"><b id="summaryPrice">—</b><span id="summaryTerm">اختاري باقة<br>لعرض المدة والمزايا</span></div><p id="summaryPerks" class="benefit"></p><hr><div class="benefit">Plus: حتى 20 منتجًا — 105 جنيه لشهر</div><div class="benefit">Super Plus: حتى 75 منتجًا — 225 جنيهًا لثلاثة أشهر</div><div class="benefit">Premium: حتى 150 منتجًا — 555 جنيهًا لستة أشهر</div><div class="benefit">الدفع الآمن عبر Visa وXPay</div><div class="benefit">Visa: تفعيل تلقائي بعد نجاح الدفع الموثّق</div></aside>
     </div>
   </main>
   <script src="/js/partner-plans.js?v=partner-plans-3"></script>

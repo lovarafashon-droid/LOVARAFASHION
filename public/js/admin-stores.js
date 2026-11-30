@@ -6,6 +6,22 @@
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const asDate = value => value?.toDate ? value.toDate() : new Date(value || 0);
   let currentAdmin = null;
+  let subscriptionCountdownTimer = null;
+  function startAdminSubscriptionCountdowns() {
+    if (subscriptionCountdownTimer) clearInterval(subscriptionCountdownTimer);
+    const render = () => document.querySelectorAll('[data-admin-subscription-countdown]').forEach(element => {
+      const remaining = new Date(element.dataset.expiresAt).getTime() - Date.now();
+      if (!Number.isFinite(remaining) || remaining <= 0) { element.textContent = ' · انتهى الآن'; return; }
+      const total = Math.floor(remaining / 1000);
+      const days = Math.floor(total / 86400);
+      const hours = Math.floor((total % 86400) / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      const seconds = total % 60;
+      element.textContent = ` · المتبقي: ${days} يوم ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    });
+    render();
+    subscriptionCountdownTimer = setInterval(render, 1000);
+  }
   const waLink = (phone, message) => {
     let digits = String(phone || '').replace(/\D/g, '');
     if (digits.startsWith('00')) digits = digits.slice(2);
@@ -36,9 +52,7 @@
     discounts: plan.discounts, prioritySupport24h: plan.prioritySupport24h
   }]));
   function canApproveRequest(request) {
-    if (request.planId === 'free_trial') return request.paymentStatus === 'free_trial';
-    if (request.paymentMethod === 'visa') return request.paymentStatus === 'paid';
-    return request.paymentMethod === 'vodafone_cash' && request.paymentStatus === 'manual_review';
+    return request.planId === 'free_trial' && request.paymentStatus === 'free_trial';
   }
   function financialsForRequest(request, plan) {
     const saved = request.adminFinancials && typeof request.adminFinancials === 'object' ? request.adminFinancials : {};
@@ -80,12 +94,10 @@
     const paymentInProgress = ['creating_checkout', 'awaiting_payment', 'manual_review'].includes(String(request.paymentStatus || ''));
     const visaInProgress = ['creating_checkout', 'awaiting_payment'].includes(String(request.paymentStatus || '')) && request.paymentMethod === 'visa';
     const cannotReject = paymentInProgress || request.paymentStatus === 'paid' || request.paymentStatus === 'paid_manual' || finances.amountReceivedMinor > 0;
-    const approvalLabel = request.planId === 'free_trial' ? 'موافقة — 7 أيام'
-      : request.paymentMethod === 'vodafone_cash' ? 'تأكيد التحويل والموافقة'
-      : 'موافقة بعد الدفع';
+    const approvalLabel = 'موافقة — 7 أيام';
     const term = plan.days ? `${plan.days} أيام` : `${plan.months || 0} ${Number(plan.months) === 1 ? 'شهر' : 'أشهر'}`;
-    const manualActivationDisabled = !plan.id || request.planId === 'free_trial' || visaInProgress || ['paid', 'paid_manual'].includes(String(request.paymentStatus || ''));
-    return `<article class="card"><img src="${escapeHtml(request.imageUrl || '')}" alt="${escapeHtml(request.storeName)}"><div><h2>${escapeHtml(request.storeName)}</h2><div class="meta">صاحب الطلب: ${escapeHtml(request.ownerEmail || request.ownerUid)}<br>رقم الدعم: ${escapeHtml(request.supportPhone)}<br>تاريخ الطلب: ${dateLabel(request.createdAt)}<br>الباقة: ${escapeHtml(plan.name)} — ${escapeHtml(term)} — ${escapeHtml(plan.price)} جنيه<br>الحد: ${escapeHtml(plan.productLimit || 0)} منتجًا<br>طريقة الدفع والحالة: ${escapeHtml(payment)}<br>المطلوب: ${moneyText(finances.amountDueMinor)} جنيه · المستلم: ${moneyText(finances.amountReceivedMinor)} جنيه · المتبقي: ${moneyText(finances.balanceDueMinor)} جنيه</div><div class="finance-editor" data-finance-editor="${escapeHtml(request.id)}"><label>المبلغ المطلوب (جنيه)<input type="number" min="0" step="0.01" data-finance-due="${escapeHtml(request.id)}" value="${moneyText(finances.amountDueMinor)}" ${visaInProgress ? 'disabled' : ''}></label><label>المبلغ المستلم (جنيه)<input type="number" min="0" step="0.01" data-finance-received="${escapeHtml(request.id)}" value="${moneyText(finances.amountReceivedMinor)}" ${visaInProgress ? 'disabled' : ''}></label><strong>المتبقي: <span data-finance-balance="${escapeHtml(request.id)}">${moneyText(finances.balanceDueMinor)}</span> جنيه</strong><button class="btn dark" data-save-finance="${escapeHtml(request.id)}" ${visaInProgress ? 'disabled title="انتظري نتيجة جلسة Visa قبل تعديل المبالغ"' : ''}>حفظ المبالغ</button></div><div class="subscription"><strong>Visa يفعّل المتجر تلقائيًا بعد تأكيد XPay؛ الدفع غير المكتمل لا ينشئ متجرًا.</strong></div><div class="card-actions"><button class="btn" data-approve="${escapeHtml(request.id)}" ${eligible ? '' : 'disabled'}>${escapeHtml(approvalLabel)}</button><button class="btn dark" data-manual-activate="${escapeHtml(request.id)}" ${manualActivationDisabled ? 'disabled title="لا يمكن التفعيل اليدوي أثناء جلسة Visa أو لطلب تجربة مجانية"' : ''}>تفعيل يدويًا بالمبالغ المسجلة</button><button class="btn red" data-reject="${escapeHtml(request.id)}" ${cannotReject ? 'disabled title="لا يمكن رفض طلب أثناء الدفع أو بعد تسجيل مبلغ مستلم"' : ''}>رفض</button><a class="btn green" href="${escapeHtml(waLink(request.supportPhone, `مرحبًا ${request.storeName}، نتواصل معك بخصوص طلب الشراكة في LOVARA.`))}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> واتساب</a></div>${eligible ? '' : '<div class="meta">الاعتماد المعتاد يحتاج إلى اختيار باقة وتأكيد الدفع أو مراجعة التحويل. التفعيل اليدوي متاح للأدمن خارج جلسة Visa.</div>'}</div></article>`;
+    const manualActivationDisabled = true;
+    return `<article class="card"><img src="${escapeHtml(request.imageUrl || '')}" alt="${escapeHtml(request.storeName)}"><div><h2>${escapeHtml(request.storeName)}</h2><div class="meta">صاحب الطلب: ${escapeHtml(request.ownerEmail || request.ownerUid)}<br>رقم الدعم: ${escapeHtml(request.supportPhone)}<br>تاريخ الطلب: ${dateLabel(request.createdAt)}<br>الباقة: ${escapeHtml(plan.name)} — ${escapeHtml(term)} — ${escapeHtml(plan.price)} جنيه<br>الحد: ${escapeHtml(plan.productLimit || 0)} منتجًا<br>طريقة الدفع والحالة: ${escapeHtml(payment)}<br>المطلوب: ${moneyText(finances.amountDueMinor)} جنيه · المستلم: ${moneyText(finances.amountReceivedMinor)} جنيه · المتبقي: ${moneyText(finances.balanceDueMinor)} جنيه</div><div class="finance-editor" data-finance-editor="${escapeHtml(request.id)}"><label>المبلغ المطلوب (جنيه)<input type="number" min="0" step="0.01" data-finance-due="${escapeHtml(request.id)}" value="${moneyText(finances.amountDueMinor)}" ${visaInProgress ? 'disabled' : ''}></label><label>المبلغ المستلم (جنيه)<input type="number" min="0" step="0.01" data-finance-received="${escapeHtml(request.id)}" value="${moneyText(finances.amountReceivedMinor)}" ${visaInProgress ? 'disabled' : ''}></label><strong>المتبقي: <span data-finance-balance="${escapeHtml(request.id)}">${moneyText(finances.balanceDueMinor)}</span> جنيه</strong><button class="btn dark" data-save-finance="${escapeHtml(request.id)}" ${visaInProgress ? 'disabled title="انتظري نتيجة جلسة Visa قبل تعديل المبالغ"' : ''}>حفظ المبالغ</button></div><div class="subscription"><strong>Visa يفعّل المتجر تلقائيًا بعد تأكيد XPay؛ الدفع غير المكتمل لا ينشئ متجرًا.</strong></div><div class="card-actions"><button class="btn" data-approve="${escapeHtml(request.id)}" ${eligible ? '' : 'disabled'}>${escapeHtml(approvalLabel)}</button><button class="btn dark" data-manual-activate="${escapeHtml(request.id)}" ${manualActivationDisabled ? 'disabled title="لا يمكن التفعيل اليدوي أثناء جلسة Visa أو لطلب تجربة مجانية"' : ''}>التفعيل اليدوي غير متاح للمدفوعات</button><button class="btn red" data-reject="${escapeHtml(request.id)}" ${cannotReject ? 'disabled title="لا يمكن رفض طلب أثناء الدفع أو بعد تسجيل مبلغ مستلم"' : ''}>رفض</button><a class="btn green" href="${escapeHtml(waLink(request.supportPhone, `مرحبًا ${request.storeName}، نتواصل معك بخصوص طلب الشراكة في LOVARA.`))}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> واتساب</a></div>${eligible ? '' : '<div class="meta">الخطط المدفوعة تتفعّل تلقائيًا بعد نجاح الدفع في XPay. يمكنك اعتماد طلب التجربة المجانية 7 أيام فقط.</div>'}</div></article>`;
   }
 
   async function loadRequests() {
@@ -101,7 +113,6 @@
       container.querySelectorAll('[data-reject]').forEach(button => button.addEventListener('click', () => rejectRequest(button.dataset.reject, button)));
       container.querySelectorAll('[data-finance-due], [data-finance-received]').forEach(input => input.addEventListener('input', () => updateFinancialBalance(input.dataset.financeDue || input.dataset.financeReceived)));
       container.querySelectorAll('[data-save-finance]').forEach(button => button.addEventListener('click', () => saveRequestFinancials(button.dataset.saveFinance, button)));
-      container.querySelectorAll('[data-manual-activate]').forEach(button => button.addEventListener('click', () => activateRequestManually(button.dataset.manualActivate, button)));
     } catch (error) {
       console.error('[LOVARA admin requests]', error);
       container.innerHTML = `<div class="empty">تعذر تحميل الطلبات: ${escapeHtml(error.message)}</div>`;
@@ -263,6 +274,7 @@
         discounts: plan.discounts, prioritySupport24h: plan.prioritySupport24h,
         paymentMethod, paymentStatus, paymentId: current.paymentId || '', adminFinancials: financials,
         ...(options.manualActivation ? { manualActivation: { by: currentAdmin.uid, at: timestamp, balanceDueMinor: amounts.balanceDueMinor } } : {}),
+        subscriptionStartsAt: firebase.firestore.Timestamp.fromDate(startAt),
         ...(plan.months ? { subscriptionFirstPaymentAt: firebase.firestore.Timestamp.fromDate(startAt) } : {}),
         approvedAt: timestamp,
         expiresAt: firebase.firestore.Timestamp.fromDate(expiresAt),
@@ -385,7 +397,7 @@
         const statusControls = isDeleted
           ? `<button class="btn" data-restore="${escapeHtml(shop.id)}">استعادة كمتجر موقوف</button>`
           : `<button class="btn ${shop.active ? 'red' : ''}" data-toggle="${escapeHtml(shop.id)}" data-active="${shop.active === true}"><i class="fas ${shop.active ? 'fa-ban' : 'fa-play'}"></i> ${shop.active ? 'إيقاف المتجر' : 'تفعيل المتجر'}</button><button class="btn red" data-delete-shop="${escapeHtml(shop.id)}">حذف المتجر</button>`;
-        return `<article class="card"><img src="${escapeHtml(shop.imageUrl || '')}" alt="${escapeHtml(shop.storeName)}"><div><h2>${escapeHtml(shop.storeName)} <span class="status ${statusClass}">${statusText}</span></h2><div class="meta">المالك: ${escapeHtml(shop.ownerEmail || shop.ownerUid)}<br>الدعم: ${escapeHtml(shop.supportPhone)}<br>ينتهي الاشتراك: ${dateLabel(shop.expiresAt)}${financeSummary}<br><a href="${escapeHtml(link)}" target="_blank" rel="noopener">${escapeHtml(link)}</a></div>${financeControls}${subscriptionControls}<div class="card-actions">${statusControls}<a class="btn green" href="${escapeHtml(waLink(shop.supportPhone, `مرحبًا ${shop.storeName}، بخصوص متجر LOVARA الخاص بك.`))}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> واتساب</a></div>${isDeleted ? '<div class="meta">المتجر مخفي عن العملاء؛ تم الاحتفاظ بسجلات الطلبات والمنتجات.</div>' : ''}</div></article>`;
+        return `<article class="card"><img src="${escapeHtml(shop.imageUrl || '')}" alt="${escapeHtml(shop.storeName)}"><div><h2>${escapeHtml(shop.storeName)} <span class="status ${statusClass}">${statusText}</span></h2><div class="meta">المالك: ${escapeHtml(shop.ownerEmail || shop.ownerUid)}<br>الدعم: ${escapeHtml(shop.supportPhone)}<br>ينتهي الاشتراك: ${dateLabel(shop.expiresAt)} <strong data-admin-subscription-countdown="${escapeHtml(shop.id)}" data-expires-at="${escapeHtml(expiry.toISOString())}"></strong>${financeSummary}<br><a href="${escapeHtml(link)}" target="_blank" rel="noopener">${escapeHtml(link)}</a></div>${financeControls}${subscriptionControls}<div class="card-actions">${statusControls}<a class="btn green" href="${escapeHtml(waLink(shop.supportPhone, `مرحبًا ${shop.storeName}، بخصوص متجر LOVARA الخاص بك.`))}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> واتساب</a></div>${isDeleted ? '<div class="meta">المتجر مخفي عن العملاء؛ تم الاحتفاظ بسجلات الطلبات والمنتجات.</div>' : ''}</div></article>`;
       }).join('');
       container.querySelectorAll('[data-extend]').forEach(button => button.addEventListener('click', () => extendSubscription(button.dataset.extend, button)));
       container.querySelectorAll('[data-toggle]').forEach(button => button.addEventListener('click', () => toggleShop(button.dataset.toggle, button)));
@@ -393,6 +405,7 @@
       container.querySelectorAll('[data-restore]').forEach(button => button.addEventListener('click', () => restoreShop(button.dataset.restore, button)));
       container.querySelectorAll('[data-shop-finance-due], [data-shop-finance-received]').forEach(input => input.addEventListener('input', () => updateShopFinancialBalance(input.dataset.shopFinanceDue || input.dataset.shopFinanceReceived)));
       container.querySelectorAll('[data-save-shop-finance]').forEach(button => button.addEventListener('click', () => saveShopFinancials(button.dataset.saveShopFinance, button)));
+      startAdminSubscriptionCountdowns();
     } catch (error) {
       console.error('[LOVARA admin shops]', error);
       container.innerHTML = `<div class="empty">تعذر تحميل المتاجر: ${escapeHtml(error.message)}</div>`;

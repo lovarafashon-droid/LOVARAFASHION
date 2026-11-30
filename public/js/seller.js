@@ -8,6 +8,7 @@
   let editingProductId = null;
   let editingProduct = null;
   let ordersUnsubscribe = null;
+  let subscriptionCountdownTimer = null;
   let sellerOrderDocs = [];
   let sellerOrderFilter = 'new';
   let pendingCancelOrderId = '';
@@ -363,6 +364,25 @@
   }
 
   function showSellerTools(expiresAt) {
+    if (subscriptionCountdownTimer) clearInterval(subscriptionCountdownTimer);
+    const renderSubscriptionCountdown = () => {
+      const remaining = expiresAt.getTime() - Date.now();
+      if (remaining <= 0) {
+        clearInterval(subscriptionCountdownTimer);
+        activeShop.active = false;
+        $('sellerExpiry').textContent = 'انتهى الاشتراك — المتجر متوقف حتى التجديد';
+        hide('openManageView');
+        return;
+      }
+      const total = Math.floor(remaining / 1000);
+      const days = Math.floor(total / 86400);
+      const hours = Math.floor((total % 86400) / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      const seconds = total % 60;
+      $('sellerExpiry').textContent = `ينتهي الاشتراك خلال: ${days} يوم ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    };
+    renderSubscriptionCountdown();
+    subscriptionCountdownTimer = setInterval(renderSubscriptionCountdown, 1000);
     hide('statusPanel');
     hide('applyPanel');
     show('sellerTools');

@@ -102,9 +102,10 @@
       vodafonePanel.hidden = true;
       freePanel.hidden = false;
     } else {
-      paymentMethods.hidden = false;
+      paymentMethods.hidden = true;
       freePanel.hidden = true;
-      selectMethod(selectedMethod || 'visa');
+      visaPanel.hidden = false;
+      vodafonePanel.hidden = true;
     }
     if (clear) clearNotice();
   }
@@ -304,7 +305,7 @@
       const result = await checkout.confirm({ customerDetails: { name: storeName.value.trim() }, redirect: 'if_required' });
       if (result?.type === 'error') throw new Error(result.error?.message || 'تعذر إتمام الدفع.');
       if (currentApplication) currentApplication.paymentStatus = 'awaiting_payment';
-      showNotice('تم إرسال الدفع إلى XPay. تنتظر الموافقة حتى تتحقق الإدارة من الدفع، ولن يعلن المتصفح الدفع مدفوعًا من تلقاء نفسه.');
+      showNotice('تم الدفع بنجاح أو جارٍ تأكيده من XPay. عند وصول إشعار الدفع الموثّق، يتفعّل متجرك تلقائيًا بدون موافقة يدوية.');
     } catch (error) {
       showNotice(error.message || 'تعذر إتمام الدفع.', true);
       $('confirmVisa').disabled = false;
@@ -313,26 +314,7 @@
 
   async function chooseVodafoneCash(event) {
     event.preventDefault();
-    if (!selectedPlan || selectedPlan.id === 'free_trial') return showNotice('اختاري باقة مدفوعة لاستخدام فودافون كاش.', true);
-    const popup = window.open('about:blank', '_blank');
-    if (!(await ensureApplication())) { popup?.close(); return; }
-    try {
-      await sendAction('manual-vodafone');
-      if (currentApplication) {
-        currentApplication.paymentMethod = 'vodafone_cash';
-        currentApplication.paymentStatus = 'manual_review';
-        currentApplication.planId = selectedPlan.id;
-      }
-      lockedPlan = true;
-      document.querySelectorAll('[data-plan]').forEach(button => { button.disabled = button.dataset.plan !== selectedPlan.id; });
-      updateWhatsapp();
-      if (popup) popup.location.href = whatsappLink.href;
-      else window.location.href = whatsappLink.href;
-      showNotice('حوّلي المبلغ إلى رقم فودافون كاش ثم أرسلي صورة الإيصال على واتساب لمراجعته.');
-    } catch (error) {
-      popup?.close();
-      showNotice(error.message || 'تعذر تسجيل طلب التحويل.', true);
-    }
+    showNotice('الخطط المدفوعة تُدفع عبر Visa وتُفعّل تلقائيًا بعد نجاح XPay.', true);
   }
 
   async function activateFreeTrial() {
@@ -363,13 +345,13 @@
   }
 
   visaMethod.addEventListener('click', () => selectMethod('visa'));
-  vodafoneMethod.addEventListener('click', () => selectMethod('vodafone'));
+  vodafoneMethod.addEventListener('click', event => { event.preventDefault(); showNotice('الخطط المدفوعة تُدفع عبر Visa وتُفعّل تلقائيًا بعد نجاح XPay.', true); });
   storeName.addEventListener('input', updateWhatsapp);
   document.querySelectorAll('[data-plan]').forEach(button => button.addEventListener('click', () => selectPlan(button.dataset.plan)));
   $('startVisa').addEventListener('click', beginVisaCheckout);
   $('confirmVisa').addEventListener('click', confirmVisaPayment);
   $('activateFreeTrial').addEventListener('click', activateFreeTrial);
-  $('whatsappLink').addEventListener('click', chooseVodafoneCash);
+  $('whatsappLink').addEventListener('click', event => { event.preventDefault(); showNotice('الخطط المدفوعة تُدفع عبر Visa وتُفعّل تلقائيًا بعد نجاح XPay.', true); });
   $('copyNumber').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText('01066730225'); showNotice('تم نسخ رقم فودافون كاش.'); }
     catch (_) { showNotice('انسخي الرقم يدويًا: 01066730225'); }
