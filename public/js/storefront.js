@@ -290,6 +290,39 @@
     if (count) count.textContent = `${products.length} منتج`;
   }
 
+  function renderProductPromos() {
+    const container = $('storeProductPromos');
+    if (!container) return;
+    const latestProducts = [...allProducts]
+      .sort((a, b) => {
+        const aTime = a.createdAt?.toMillis ? a.createdAt.toMillis() : Number(a.createdAt || 0);
+        const bTime = b.createdAt?.toMillis ? b.createdAt.toMillis() : Number(b.createdAt || 0);
+        return bTime - aTime;
+      })
+      .slice(0, 2);
+    container.innerHTML = latestProducts.map(product => {
+      const image = String(product.imageUrl || product.image || '');
+      const offer = currentProductPrice(product);
+      return `<article class="store-product-promo" data-promo-product="${escapeHtml(product.id)}">
+        <button class="store-product-promo-close" type="button" data-promo-close aria-label="إغلاق إعلان ${escapeHtml(product.name || 'المنتج')}"><i class="fas fa-xmark"></i></button>
+        <button class="store-product-promo-main" type="button" data-promo-preview>
+          <span class="store-product-promo-image">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(product.name || 'المنتج')}" loading="lazy">` : '<i class="fas fa-image"></i>'}</span>
+          <span class="store-product-promo-copy"><small>منتج جديد</small><strong>${escapeHtml(product.name || 'منتج')}</strong><em>EGP ${offer.price.toFixed(2)}</em><span>معاينة المنتج</span></span>
+        </button>
+      </article>`;
+    }).join('');
+    container.classList.toggle('has-promos', latestProducts.length > 0);
+    container.querySelectorAll('[data-promo-preview]').forEach(button => button.addEventListener('click', () => {
+      const product = allProducts.find(item => item.id === button.closest('[data-promo-product]')?.dataset.promoProduct);
+      openProductPreview(product);
+    }));
+    container.querySelectorAll('[data-promo-close]').forEach(button => button.addEventListener('click', event => {
+      event.stopPropagation();
+      button.closest('.store-product-promo')?.remove();
+      if (!container.querySelector('.store-product-promo')) container.classList.remove('has-promos');
+    }));
+  }
+
   function renderCategoryFilters() {
     const container = $('storeCategoryFilters');
     if (!container) return;
@@ -606,6 +639,7 @@
       startSubscriptionCountdown(expiry);
       renderCategoryFilters();
       renderProducts();
+      renderProductPromos();
       message.classList.add('hidden');
       hero.classList.remove('hidden');
       content.classList.remove('hidden');
