@@ -53,7 +53,7 @@
     if (digits.startsWith('00')) digits = digits.slice(2);
     else if (digits.startsWith('0')) digits = `20${digits.slice(1)}`;
     const text = `مرحبًا، أود الاستفسار عن ${productName || 'منتجات'} من متجر ${storeName || ''}`;
-    return digits.length >= 8 ? `whatsapp://send?phone=${digits}&text=${encodeURIComponent(text)}` : 'whatsapp://send';
+    return digits.length >= 8 ? `https://api.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(text)}` : 'https://api.whatsapp.com/send';
   }
 
   function currentProductPrice(product, now = Date.now()) {
@@ -223,7 +223,7 @@
       <div class="product-media">
         <img class="product-image" loading="lazy" decoding="async" src="${escapeHtml(image)}" alt="${escapeHtml(product.name || 'منتج')}" onerror="this.style.opacity='.35'">
         ${saleBadge}
-        <a class="product-contact" target="_blank" rel="noopener" aria-label="اسأل عن المنتج عبر واتساب" href="${escapeHtml(contactUrl)}"><i class="fab fa-whatsapp"></i></a>
+        <a class="product-contact" aria-label="اسأل عن المنتج عبر واتساب" href="${escapeHtml(contactUrl)}"><i class="fab fa-whatsapp"></i></a>
       </div>
       <div class="card-body">
         ${category ? `<div class="product-category">${escapeHtml(category)}</div>` : ''}
