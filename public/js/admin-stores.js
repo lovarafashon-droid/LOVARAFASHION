@@ -403,7 +403,7 @@
         const finance = financialsForShop(shop);
         const financeSummary = `<br>المطلوب: ${moneyText(finance.amountDueMinor)} جنيه · المستلم: ${moneyText(finance.amountReceivedMinor)} جنيه · المتبقي: ${moneyText(finance.balanceDueMinor)} جنيه`;
         const financeControls = `<div class="finance-editor" data-shop-finance="${escapeHtml(shop.id)}"><label>المبلغ المطلوب (جنيه)<input type="number" min="0" step="0.01" data-shop-finance-due="${escapeHtml(shop.id)}" value="${moneyText(finance.amountDueMinor)}"></label><label>المبلغ المستلم (جنيه)<input type="number" min="0" step="0.01" data-shop-finance-received="${escapeHtml(shop.id)}" value="${moneyText(finance.amountReceivedMinor)}"></label><strong>المتبقي: <span data-shop-finance-balance="${escapeHtml(shop.id)}">${moneyText(finance.balanceDueMinor)}</span> جنيه</strong><button class="btn dark" data-save-shop-finance="${escapeHtml(shop.id)}">حفظ سجل المبالغ</button></div>`;
-        const subscriptionControls = isDeleted ? '' : `<div class="subscription"><label>عدد أيام التمديد: <input type="number" min="1" max="3650" step="1" value="1" data-extend-days="${escapeHtml(shop.id)}"> يومًا</label><button class="btn" data-extend="${escapeHtml(shop.id)}"><i class="fas fa-calendar-plus"></i> تمديد الاشتراك</button><label>تاريخ الانتهاء الصحيح: <input type="date" value="${escapeHtml(dateInputValue(shop.expiresAt))}" data-edit-subscription-date="${escapeHtml(shop.id)}"></label><button class="btn dark" data-edit-subscription="${escapeHtml(shop.id)}"><i class="fas fa-pen"></i> حفظ تاريخ الانتهاء</button></div>`;
+        const subscriptionControls = isDeleted ? '' : `<div class="subscription"><button class="btn" data-extend="${escapeHtml(shop.id)}"><i class="fas fa-calendar-plus"></i> تمديد/تعديل الأيام المتبقية</button><label>تاريخ الانتهاء الصحيح: <input type="date" value="${escapeHtml(dateInputValue(shop.expiresAt))}" data-edit-subscription-date="${escapeHtml(shop.id)}"></label><button class="btn dark" data-edit-subscription="${escapeHtml(shop.id)}"><i class="fas fa-pen"></i> حفظ تاريخ الانتهاء</button></div>`;
         const statusControls = isDeleted
           ? `<button class="btn" data-restore="${escapeHtml(shop.id)}">استعادة كمتجر موقوف</button>`
           : `<button class="btn ${shop.active ? 'red' : ''}" data-toggle="${escapeHtml(shop.id)}" data-active="${shop.active === true}"><i class="fas ${shop.active ? 'fa-ban' : 'fa-play'}"></i> ${shop.active ? 'إيقاف المتجر' : 'تفعيل المتجر'}</button><button class="btn red" data-delete-shop="${escapeHtml(shop.id)}">حذف المتجر</button>`;
@@ -431,17 +431,19 @@
       if (!snapshot.exists) throw new Error('المتجر غير موجود.');
       const shop = snapshot.data();
       if (shop.deleted === true || shop.status === 'deleted') throw new Error('استعيدي المتجر أولًا قبل تمديد اشتراكه.');
-      const rawDays = Number(document.querySelector(`[data-extend-days="${CSS.escape(shopId)}"]`)?.value);
+      const now = new Date();
+      const oldExpiry = asDate(shop.expiresAt);
+      const currentRemainingDays = Number.isFinite(oldExpiry.getTime()) && oldExpiry > now
+        ? Math.ceil((oldExpiry.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)) : 0;
+      const enteredDays = window.prompt(`الأيام المتبقية حاليًا: ${currentRemainingDays}\nاكتبي العدد الجديد للأيام المتبقية (يمكنك الزيادة أو النقصان):`, String(Math.max(1, currentRemainingDays)));
+      if (enteredDays === null) return;
+      const rawDays = Number(enteredDays);
       if (!Number.isSafeInteger(rawDays) || rawDays < 1 || rawDays > 3650) {
         throw new Error('اكتبي عدد أيام صحيحًا من 1 إلى 3650.');
       }
       const days = rawDays;
-      const oldExpiry = asDate(shop.expiresAt);
-      const now = new Date();
-      const start = oldExpiry > now ? oldExpiry : now;
-      const keepActive = shop.active === true && shop.status === 'active' && oldExpiry > now
-        && !['suspended', 'cancelled'].includes(String(shop.subscriptionStatus || ''));
-      const expiresAt = addDuration(start, 0, days);
+      const expiresAt = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+      const keepActive = expiresAt > now && !['suspended', 'cancelled'].includes(String(shop.subscriptionStatus || ''));
       await ref.update({ expiresAt: firebase.firestore.Timestamp.fromDate(expiresAt), active: keepActive, status: keepActive ? 'active' : 'suspended', subscriptionStatus: keepActive ? 'active' : 'suspended', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       await loadShops();
     } catch (error) { alert(error.message || 'تعذر تمديد الاشتراك.'); button.disabled = false; }
