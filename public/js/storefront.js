@@ -30,7 +30,6 @@
 
   function startSubscriptionCountdown(expiry) {
     const countdown = $('storeSubscriptionCountdown');
-    if (!countdown) return;
     const expiryMs = expiry.getTime();
     const render = () => {
       const remaining = expiryMs - Date.now();
@@ -43,7 +42,7 @@
       const hours = Math.floor((totalSeconds % 86400) / 3600);
       const minutes = Math.floor((totalSeconds % 3600) / 60);
       const seconds = totalSeconds % 60;
-      countdown.innerHTML = `<i class="fas fa-hourglass-half"></i> متبقي ${days} يوم ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+      if (countdown) countdown.innerHTML = `<i class="fas fa-hourglass-half"></i> متبقي ${days} يوم ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
     };
     render();
     subscriptionTimer = setInterval(render, 1000);
@@ -54,7 +53,7 @@
     if (digits.startsWith('00')) digits = digits.slice(2);
     else if (digits.startsWith('0')) digits = `20${digits.slice(1)}`;
     const text = `مرحبًا، أود الاستفسار عن ${productName || 'منتجات'} من متجر ${storeName || ''}`;
-    return digits.length >= 8 ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : 'https://wa.me/';
+    return digits.length >= 8 ? `whatsapp://send?phone=${digits}&text=${encodeURIComponent(text)}` : 'whatsapp://send';
   }
 
   function currentProductPrice(product, now = Date.now()) {
