@@ -104,8 +104,10 @@ function seedRequest(extra = {}) {
 
   seedRequest();
   const manual = await call({ action: 'manual-vodafone', planId: 'super_plus', amountMinor: 1 });
-  assert.strictEqual(manual.statusCode, 400, 'paid plans cannot use manual payment review');
-  assert.strictEqual(records.get('storeRequests/user-1').paymentMethod, undefined, 'manual payment does not modify the request');
+  assert.strictEqual(manual.statusCode, 200, 'Vodafone Cash creates a manual review request');
+  assert.strictEqual(records.get('storeRequests/user-1').paymentMethod, 'vodafone_cash', 'manual payment records Vodafone Cash');
+  assert.strictEqual(records.get('storeRequests/user-1').paymentStatus, 'manual_review');
+  assert.strictEqual(records.get('storeRequests/user-1').amountMinor, 22500, 'manual payment uses the server plan amount');
   assert.strictEqual(sentPayload, null, 'manual payment does not create a card checkout');
 
   seedRequest();

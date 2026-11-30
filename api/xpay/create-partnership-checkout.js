@@ -78,7 +78,7 @@ module.exports = async (req, res) => {
   if (!token) return res.status(401).json({ error: 'سجّلي الدخول إلى حساب LOVARA أولاً.' });
 
   const action = String(req.body?.action || 'create-checkout');
-  if (!['trial-status', 'free-trial', 'create-checkout'].includes(action)) {
+  if (!['trial-status', 'free-trial', 'manual-vodafone', 'create-checkout'].includes(action)) {
     return res.status(400).json({ error: 'طريقة الدفع غير مدعومة.' });
   }
   const plan = action === 'trial-status' ? null : getPartnerPlan(req.body?.planId);
@@ -180,6 +180,31 @@ module.exports = async (req, res) => {
       }
       if (result.used) return alreadyUsedTrialResponse(res);
       return res.status(200).json({ success: true, planId: plan.id, paymentStatus: 'free_trial' });
+    }
+
+    if (action === 'manual-vodafone') {
+      if (isPaidStatus(request.paymentStatus)) return res.status(409).json({ error: 'تم تأكيد دفع هذه الباقة بالفعل.' });
+      if (request.paymentStatus === 'awaiting_payment' || request.paymentStatus === 'creating_checkout') {
+        return res.status(409).json({ error: 'هناك عملية Visa قيد الانتظار. انتظري نتيجتها قبل التحويل بطريقة أخرى.' });
+      }
+      if (request.paymentStatus === 'manual_review' && request.paymentMethod === 'vodafone_cash' && request.planId === plan.id) {
+        return res.status(200).json({ success: true, planId: plan.id, paymentStatus: 'manual_review' });
+      }
+      if (request.paymentStatus === 'manual_review' || request.paymentMethod === 'visa') {
+        return res.status(409).json({ error: 'توجد طريقة دفع أخرى مسجلة لهذا الطلب. تواصلي مع إدارة LOVARA قبل تغييرها.' });
+      }
+      await requestRef.update({
+        planId: plan.id,
+        paymentMethod: 'vodafone_cash',
+        paymentStatus: 'manual_review',
+        amountMinor: plan.amountMinor,
+        currency: 'EGP',
+        durationDays: plan.durationDays,
+        durationMonths: plan.durationMonths,
+        paymentSubmittedAt: app.firestore.FieldValue.serverTimestamp(),
+        updatedAt: app.firestore.FieldValue.serverTimestamp()
+      });
+      return res.status(200).json({ success: true, planId: plan.id, amount: plan.amount, paymentStatus: 'manual_review' });
     }
 
     if (isPaidStatus(request.paymentStatus)) return res.status(409).json({ error: 'تم تأكيد الدفع لهذا الطلب بالفعل.' });
