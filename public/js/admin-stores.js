@@ -397,13 +397,14 @@
         const finance = financialsForShop(shop);
         const financeSummary = `<br>المطلوب: ${moneyText(finance.amountDueMinor)} جنيه · المستلم: ${moneyText(finance.amountReceivedMinor)} جنيه · المتبقي: ${moneyText(finance.balanceDueMinor)} جنيه`;
         const financeControls = `<div class="finance-editor" data-shop-finance="${escapeHtml(shop.id)}"><label>المبلغ المطلوب (جنيه)<input type="number" min="0" step="0.01" data-shop-finance-due="${escapeHtml(shop.id)}" value="${moneyText(finance.amountDueMinor)}"></label><label>المبلغ المستلم (جنيه)<input type="number" min="0" step="0.01" data-shop-finance-received="${escapeHtml(shop.id)}" value="${moneyText(finance.amountReceivedMinor)}"></label><strong>المتبقي: <span data-shop-finance-balance="${escapeHtml(shop.id)}">${moneyText(finance.balanceDueMinor)}</span> جنيه</strong><button class="btn dark" data-save-shop-finance="${escapeHtml(shop.id)}">حفظ سجل المبالغ</button></div>`;
-        const subscriptionControls = isDeleted ? '' : `<div class="subscription"><label>عدد أيام التمديد: <input type="number" min="1" max="3650" step="1" value="1" data-extend-days="${escapeHtml(shop.id)}"> يومًا</label><button class="btn" data-extend="${escapeHtml(shop.id)}"><i class="fas fa-calendar-plus"></i> تمديد الاشتراك</button></div>`;
+        const subscriptionControls = isDeleted ? '' : `<div class="subscription"><label>عدد أيام التمديد: <input type="number" min="1" max="3650" step="1" value="1" data-extend-days="${escapeHtml(shop.id)}"> يومًا</label><button class="btn" data-extend="${escapeHtml(shop.id)}"><i class="fas fa-calendar-plus"></i> تمديد الاشتراك</button><label>تصحيح المتبقي إلى: <input type="number" min="1" max="3650" step="1" value="2" data-edit-subscription-days="${escapeHtml(shop.id)}"> يومًا</label><button class="btn dark" data-edit-subscription="${escapeHtml(shop.id)}"><i class="fas fa-pen"></i> حفظ تعديل المدة</button></div>`;
         const statusControls = isDeleted
           ? `<button class="btn" data-restore="${escapeHtml(shop.id)}">استعادة كمتجر موقوف</button>`
           : `<button class="btn ${shop.active ? 'red' : ''}" data-toggle="${escapeHtml(shop.id)}" data-active="${shop.active === true}"><i class="fas ${shop.active ? 'fa-ban' : 'fa-play'}"></i> ${shop.active ? 'إيقاف المتجر' : 'تفعيل المتجر'}</button><button class="btn red" data-delete-shop="${escapeHtml(shop.id)}">حذف المتجر</button>`;
         return `<article class="card"><img src="${escapeHtml(shop.imageUrl || '')}" alt="${escapeHtml(shop.storeName)}"><div><h2>${escapeHtml(shop.storeName)} <span class="status ${statusClass}">${statusText}</span></h2><div class="meta">المالك: ${escapeHtml(shop.ownerEmail || shop.ownerUid)}<br>الدعم: ${escapeHtml(shop.supportPhone)}<br>ينتهي الاشتراك: ${dateLabel(shop.expiresAt)} <strong data-admin-subscription-countdown="${escapeHtml(shop.id)}" data-expires-at="${escapeHtml(expiry.toISOString())}"></strong>${financeSummary}<br><a href="${escapeHtml(link)}" target="_blank" rel="noopener">${escapeHtml(link)}</a></div>${financeControls}${subscriptionControls}<div class="card-actions">${statusControls}<a class="btn green" href="${escapeHtml(waLink(shop.supportPhone, `مرحبًا ${shop.storeName}، بخصوص متجر LOVARA الخاص بك.`))}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> واتساب</a></div>${isDeleted ? '<div class="meta">المتجر مخفي عن العملاء؛ تم الاحتفاظ بسجلات الطلبات والمنتجات.</div>' : ''}</div></article>`;
       }).join('');
       container.querySelectorAll('[data-extend]').forEach(button => button.addEventListener('click', () => extendSubscription(button.dataset.extend, button)));
+      container.querySelectorAll('[data-edit-subscription]').forEach(button => button.addEventListener('click', () => editSubscriptionDuration(button.dataset.editSubscription, button)));
       container.querySelectorAll('[data-toggle]').forEach(button => button.addEventListener('click', () => toggleShop(button.dataset.toggle, button)));
       container.querySelectorAll('[data-delete-shop]').forEach(button => button.addEventListener('click', () => deleteShop(button.dataset.deleteShop, button)));
       container.querySelectorAll('[data-restore]').forEach(button => button.addEventListener('click', () => restoreShop(button.dataset.restore, button)));
@@ -438,6 +439,32 @@
       await ref.update({ expiresAt: firebase.firestore.Timestamp.fromDate(expiresAt), active: keepActive, status: keepActive ? 'active' : 'suspended', subscriptionStatus: keepActive ? 'active' : 'suspended', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       await loadShops();
     } catch (error) { alert(error.message || 'تعذر تمديد الاشتراك.'); button.disabled = false; }
+  }
+
+  async function editSubscriptionDuration(shopId, button) {
+    button.disabled = true;
+    try {
+      const ref = db.collection('shops').doc(shopId);
+      const snapshot = await ref.get();
+      if (!snapshot.exists) throw new Error('المتجر غير موجود.');
+      const shop = snapshot.data();
+      if (shop.deleted === true || shop.status === 'deleted') throw new Error('استعيدي المتجر أولًا قبل تعديل اشتراكه.');
+      const rawDays = Number(document.querySelector(`[data-edit-subscription-days="${CSS.escape(shopId)}"]`)?.value);
+      if (!Number.isSafeInteger(rawDays) || rawDays < 1 || rawDays > 3650) {
+        throw new Error('اكتبي عدد أيام صحيحًا من 1 إلى 3650.');
+      }
+      if (!confirm(`سيصبح تاريخ انتهاء اشتراك ${shop.storeName} بعد ${rawDays} يومًا من الآن. هل تريدين حفظ التعديل؟`)) return;
+      const expiresAt = new Date(Date.now() + rawDays * 24 * 60 * 60 * 1000);
+      const keepActive = shop.active === true && !['suspended', 'cancelled'].includes(String(shop.subscriptionStatus || ''));
+      await ref.update({
+        expiresAt: firebase.firestore.Timestamp.fromDate(expiresAt),
+        active: keepActive,
+        status: keepActive ? 'active' : 'suspended',
+        subscriptionStatus: keepActive ? 'active' : 'suspended',
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      await loadShops();
+    } catch (error) { alert(error.message || 'تعذر تعديل مدة الاشتراك.'); button.disabled = false; }
   }
 
   async function toggleShop(shopId, button) {
