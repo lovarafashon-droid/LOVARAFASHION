@@ -397,7 +397,7 @@
         const finance = financialsForShop(shop);
         const financeSummary = `<br>المطلوب: ${moneyText(finance.amountDueMinor)} جنيه · المستلم: ${moneyText(finance.amountReceivedMinor)} جنيه · المتبقي: ${moneyText(finance.balanceDueMinor)} جنيه`;
         const financeControls = `<div class="finance-editor" data-shop-finance="${escapeHtml(shop.id)}"><label>المبلغ المطلوب (جنيه)<input type="number" min="0" step="0.01" data-shop-finance-due="${escapeHtml(shop.id)}" value="${moneyText(finance.amountDueMinor)}"></label><label>المبلغ المستلم (جنيه)<input type="number" min="0" step="0.01" data-shop-finance-received="${escapeHtml(shop.id)}" value="${moneyText(finance.amountReceivedMinor)}"></label><strong>المتبقي: <span data-shop-finance-balance="${escapeHtml(shop.id)}">${moneyText(finance.balanceDueMinor)}</span> جنيه</strong><button class="btn dark" data-save-shop-finance="${escapeHtml(shop.id)}">حفظ سجل المبالغ</button></div>`;
-        const subscriptionControls = isDeleted ? '' : `<div class="subscription"><label>تمديد: <input type="number" min="0" max="60" value="1" data-extend-months="${escapeHtml(shop.id)}"> شهر</label><label><input type="number" min="0" max="365" value="0" data-extend-days="${escapeHtml(shop.id)}"> يوم</label><button class="btn" data-extend="${escapeHtml(shop.id)}"><i class="fas fa-calendar-plus"></i> تمديد الاشتراك</button></div>`;
+        const subscriptionControls = isDeleted ? '' : `<div class="subscription"><label>عدد أيام التمديد: <input type="number" min="1" max="3650" step="1" value="1" data-extend-days="${escapeHtml(shop.id)}"> يومًا</label><button class="btn" data-extend="${escapeHtml(shop.id)}"><i class="fas fa-calendar-plus"></i> تمديد الاشتراك</button></div>`;
         const statusControls = isDeleted
           ? `<button class="btn" data-restore="${escapeHtml(shop.id)}">استعادة كمتجر موقوف</button>`
           : `<button class="btn ${shop.active ? 'red' : ''}" data-toggle="${escapeHtml(shop.id)}" data-active="${shop.active === true}"><i class="fas ${shop.active ? 'fa-ban' : 'fa-play'}"></i> ${shop.active ? 'إيقاف المتجر' : 'تفعيل المتجر'}</button><button class="btn red" data-delete-shop="${escapeHtml(shop.id)}">حذف المتجر</button>`;
@@ -424,15 +424,17 @@
       if (!snapshot.exists) throw new Error('المتجر غير موجود.');
       const shop = snapshot.data();
       if (shop.deleted === true || shop.status === 'deleted') throw new Error('استعيدي المتجر أولًا قبل تمديد اشتراكه.');
-      const months = Math.min(60, Math.max(0, Number(document.querySelector(`[data-extend-months="${CSS.escape(shopId)}"]`)?.value || 0)));
-      const days = Math.min(365, Math.max(0, Number(document.querySelector(`[data-extend-days="${CSS.escape(shopId)}"]`)?.value || 0)));
-      if (months === 0 && days === 0) throw new Error('حددي مدة تمديد أكبر من صفر.');
+      const rawDays = Number(document.querySelector(`[data-extend-days="${CSS.escape(shopId)}"]`)?.value);
+      if (!Number.isSafeInteger(rawDays) || rawDays < 1 || rawDays > 3650) {
+        throw new Error('اكتبي عدد أيام صحيحًا من 1 إلى 3650.');
+      }
+      const days = rawDays;
       const oldExpiry = asDate(shop.expiresAt);
       const now = new Date();
       const start = oldExpiry > now ? oldExpiry : now;
       const keepActive = shop.active === true && shop.status === 'active' && oldExpiry > now
         && !['suspended', 'cancelled'].includes(String(shop.subscriptionStatus || ''));
-      const expiresAt = addDuration(start, months, days);
+      const expiresAt = addDuration(start, 0, days);
       await ref.update({ expiresAt: firebase.firestore.Timestamp.fromDate(expiresAt), active: keepActive, status: keepActive ? 'active' : 'suspended', subscriptionStatus: keepActive ? 'active' : 'suspended', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       await loadShops();
     } catch (error) { alert(error.message || 'تعذر تمديد الاشتراك.'); button.disabled = false; }
