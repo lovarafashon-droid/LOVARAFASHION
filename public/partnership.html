@@ -24,14 +24,45 @@
     .field{margin-top:15px}.field label{display:block;font-weight:700;font-size:12px;margin:0 0 7px}.field label i{color:var(--coral)}input{width:100%;min-height:45px;border:1px solid #dcd7cf;border-radius:10px;padding:10px 13px;background:#fff;font:inherit;font-size:13px;outline:0}input:focus{border-color:var(--coral);box-shadow:0 0 0 4px rgba(232,121,97,.12)}input:read-only{background:#f3f0ea;color:#687178}.fields{display:grid;grid-template-columns:1fr 1fr;gap:0 13px}.full{grid-column:1/-1}.hint{color:var(--muted);font-size:10px;line-height:1.6;margin:6px 0 0}
     .methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}.method{padding:13px;border:1px solid #ded9d0;border-radius:12px;background:#fff;text-align:right;cursor:pointer;font:inherit}.method.active{border-color:var(--coral);box-shadow:0 0 0 3px rgba(232,121,97,.1);background:#fffaf7}.method:disabled{opacity:.55;cursor:not-allowed}.method strong{display:block;font-size:12px}.method small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.panel{margin-top:15px;padding:16px;border-radius:14px;background:#fbfaf6;border:1px solid #ece7df}.number{display:flex;align-items:center;gap:10px;margin:12px 0;padding:12px;border:1px dashed #efaaa4;border-radius:10px;background:#fff8f7}.number b{font-size:20px;direction:ltr;margin-right:auto;color:#a90000;letter-spacing:.6px}.number button{border:0;border-radius:7px;background:#fee3e1;color:var(--red);padding:7px 10px;cursor:pointer}.btn{width:100%;min-height:46px;border:0;border-radius:11px;cursor:pointer;font:700 13px inherit}.btn:disabled{opacity:.6;cursor:wait}.visa{background:var(--navy);color:#fff}.whatsapp{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:#fff;text-decoration:none}.notice{display:none;margin-top:13px;padding:11px;border-radius:9px;background:#fff0ed;color:#a64f43;font-size:12px;line-height:1.7}.notice.show{display:block}.secure{color:#71817d;text-align:center;font-size:10px;margin:10px 0 0}.side{background:var(--navy);color:white;border-radius:22px;padding:26px;position:relative;overflow:hidden;align-self:start}.side:before{content:'';position:absolute;width:240px;height:240px;border:1px solid rgba(255,255,255,.12);border-radius:50%;top:-100px;left:-100px}.side h3{position:relative;font-size:21px;line-height:1.5;margin:12px 0 20px;color:#fff}.side em{color:#ffad98;font-style:normal}.price{display:flex;align-items:center;gap:10px;position:relative}.price b{font-size:38px}.price span{font-size:11px;color:#a6b7bb;line-height:1.5}.side hr{border:0;border-top:1px solid rgba(255,255,255,.13);margin:20px 0}.benefit{font-size:11px;color:#d6e4e2;margin:12px 0;line-height:1.6}.benefit:before{content:'✓';color:#77d6b1;margin-left:7px}.loading{display:none;color:var(--muted);font-size:11px}.loading.show{display:block}.hidden{display:none!important}.xpay-box{display:none;margin-top:14px}.xpay-box.show{display:block}.xpay-message{color:#8b9995;font-size:11px;margin-top:8px}
     @media(max-width:850px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.side{order:-1}.wrap{padding-top:24px}.card{padding:21px}.side{padding:22px}}
-    @media(max-width:480px){.plans{gap:8px}.plan-card{min-height:132px;padding:12px 10px}.plan-card strong{font-size:13px}.plan-card .amount{font-size:17px}.fields{grid-template-columns:1fr}.full{grid-column:auto}.methods{grid-template-columns:1fr}.top{height:64px}}
+    .hidden{display:none!important}.auth-gate{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);gap:28px;align-items:stretch;margin:18px 0 24px;padding:30px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(135deg,#fffdf9 0%,#f8eee8 100%);box-shadow:0 18px 46px rgba(73,57,39,.08)}.auth-copy{display:flex;flex-direction:column;justify-content:center;padding:8px 8px 8px 18px}.auth-copy .eyebrow{margin-bottom:10px}.auth-copy h2{margin:0 0 12px;color:var(--navy);font-size:clamp(26px,4vw,40px);line-height:1.35}.auth-copy p{max-width:530px;margin:0;color:var(--muted);font-size:14px;line-height:2}.auth-points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}.auth-point{padding:12px 14px;border:1px solid rgba(201,168,124,.35);border-radius:13px;background:rgba(255,255,255,.64);color:var(--navy);font-size:11px;line-height:1.7}.auth-point:before{content:'✓';display:inline-grid;place-items:center;width:19px;height:19px;margin-left:7px;border-radius:50%;background:#e9b5a5;color:#fff;font-weight:700}.auth-card{padding:24px;border:1px solid rgba(232,121,97,.22);border-radius:19px;background:#fff;box-shadow:0 12px 30px rgba(73,57,39,.07)}.auth-card h3{margin:0 0 4px;color:var(--navy);font-size:20px}.auth-card .auth-subtitle{margin:0 0 17px;color:var(--muted);font-size:12px;line-height:1.8}.auth-card .field{margin-top:12px}.auth-card .field label{font-size:11px}.auth-card input{min-height:43px}.auth-actions{display:grid;gap:10px;margin-top:16px}.auth-submit{background:var(--coral);color:#fff}.auth-google{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #ded9d0;background:#fff;color:var(--navy)}.auth-google:hover{border-color:var(--coral);background:#fffaf7}.auth-divider{display:flex;align-items:center;gap:10px;margin:15px 0;color:#a39d94;font-size:10px}.auth-divider:before,.auth-divider:after{content:'';height:1px;flex:1;background:#ebe6dd}.auth-links{display:flex;justify-content:space-between;gap:10px;margin-top:14px;font-size:11px}.auth-links button{color:#a65b4d;text-decoration:underline;cursor:pointer}.auth-message{display:none;margin:12px 0 0;padding:10px 12px;border-radius:9px;background:#fff0ed;color:#a64f43;font-size:11px;line-height:1.7}.auth-message.show{display:block}.auth-message[data-type="success"]{background:#eef8f1;color:#276b42}.auth-account{display:none;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;padding:11px 14px;border:1px solid #d7ebdf;border-radius:12px;background:#f1faf4;color:#276b42;font-size:12px}.auth-account.show{display:flex}.auth-account strong{color:var(--navy)}@media(max-width:760px){.auth-gate{grid-template-columns:1fr;padding:21px;gap:17px}.auth-copy{padding:0}.auth-copy h2{font-size:28px}.auth-points{grid-template-columns:1fr 1fr}.auth-card{padding:20px}}@media(max-width:480px){.plans{gap:8px}.plan-card{min-height:132px;padding:12px 10px}.plan-card strong{font-size:13px}.plan-card .amount{font-size:17px}.fields{grid-template-columns:1fr}.full{grid-column:auto}.methods{grid-template-columns:1fr}.top{height:64px}.auth-gate{padding:16px;margin-top:10px}.auth-points{grid-template-columns:1fr}.auth-links{flex-direction:column;align-items:flex-start}}
   </style>
 </head>
 <body>
   <header class="top"><a class="brand" href="/"><span class="mark">L</span><span>LOVARA <small>باقات الشراكة</small></span></a><a class="back" href="/">العودة إلى LOVARA</a></header>
   <main class="wrap">
     <section class="hero"><div class="eyebrow">برنامج الشراكة</div><h1>اختاري باقتك وابدئي البيع.</h1><p>اختاري باقة تناسب حجم متجرك. يتفعّل المتجر تلقائيًا بعد نجاح الدفع عبر Visa. المراجعة اليدوية مخصصة للتجربة المجانية لمدة 7 أيام فقط.</p></section>
-    <div class="grid">
+    <section class="auth-gate" id="partnerAuthGate" aria-labelledby="partnerAuthTitle">
+      <div class="auth-copy">
+        <div class="eyebrow">خطوتك الأولى مع LOVARA</div>
+        <h2 id="partnerAuthTitle">سجّلي الدخول قبل إرسال طلب الشراكة.</h2>
+        <p>نحتاج حسابًا موثّقًا حتى نربط المتجر بطلبك ونحفظ بياناتك بأمان. بعد الدخول ستظهر لكِ الباقات ونموذج إنشاء المتجر مباشرة.</p>
+        <div class="auth-points"><div class="auth-point">حساب واحد لإدارة متجرك وطلباتك</div><div class="auth-point">حفظ آمن لبيانات طلب الشراكة</div></div>
+      </div>
+      <div class="auth-card">
+        <div id="partnerLoginMode">
+          <h3>مرحبًا بعودتكِ</h3><p class="auth-subtitle">دخّلي بيانات حساب LOVARA للمتابعة.</p>
+          <form id="partnerLoginForm" novalidate>
+            <div class="field"><label for="partnerLoginEmail">البريد الإلكتروني</label><input id="partnerLoginEmail" type="email" autocomplete="email" placeholder="name@example.com" required></div>
+            <div class="field"><label for="partnerLoginPassword">كلمة المرور</label><input id="partnerLoginPassword" type="password" autocomplete="current-password" placeholder="أدخلي كلمة المرور" required></div>
+            <div class="auth-actions"><button class="btn auth-submit" type="submit">تسجيل الدخول</button><button class="btn auth-google" type="button" data-partner-google>الدخول باستخدام Google</button></div>
+          </form>
+          <div class="auth-links"><button type="button" data-action="forgot">نسيتِ كلمة المرور؟</button><button type="button" data-switch="signup">إنشاء حساب جديد</button></div>
+        </div>
+        <div id="partnerSignupMode" class="hidden">
+          <h3>أنشئي حساب LOVARA</h3><p class="auth-subtitle">الحساب مجاني، وستستخدمينه لإدارة متجرك وطلباتك.</p>
+          <form id="partnerSignupForm" novalidate>
+            <div class="field"><label for="partnerSignupName">الاسم</label><input id="partnerSignupName" type="text" autocomplete="name" placeholder="اسمكِ الكامل"></div>
+            <div class="field"><label for="partnerSignupEmail">البريد الإلكتروني</label><input id="partnerSignupEmail" type="email" autocomplete="email" placeholder="name@example.com" required></div>
+            <div class="field"><label for="partnerSignupPassword">كلمة المرور</label><input id="partnerSignupPassword" type="password" autocomplete="new-password" placeholder="6 أحرف على الأقل" minlength="6" required></div>
+            <div class="auth-actions"><button class="btn auth-submit" type="submit">إنشاء الحساب والمتابعة</button><button class="btn auth-google" type="button" data-partner-google>الإنشاء باستخدام Google</button></div>
+          </form>
+          <div class="auth-links"><button type="button" data-switch="login">لديكِ حساب؟ تسجيل الدخول</button></div>
+        </div>
+        <div class="auth-message" id="partnerAuthMessage" role="alert" aria-live="polite"></div>
+      </div>
+    </section>
+    <div class="auth-account" id="partnerAuthStatus"><span>تم تسجيل الدخول بالحساب: <strong id="partnerAccountEmail"></strong></span><span>يمكنكِ الآن متابعة طلب الشراكة.</span></div>
+    <div class="grid hidden" id="partnerApplicationContent" aria-hidden="true">
       <section class="card">
         <div class="steps"><b>١</b><strong>اختيار الباقة</strong><span></span><i>٢ الدفع أو التجربة</i><span></span><i>٣ تفعيل المتجر</i></div>
         <h2>باقات الشراكة</h2>
@@ -63,6 +94,7 @@
     </div>
   </main>
   <script src="/js/partner-plans.js?v=partner-plans-3"></script>
+  <script src="/js/partnership-auth.js?v=partner-auth-1"></script>
   <script src="/js/partnership.js?v=auto-activation-1"></script>
 </body>
 </html>
