@@ -4346,11 +4346,11 @@ body {
   width: min(34vw, 360px);
   height: min(58vw, 500px);
   min-height: 390px;
-  border-radius: 150px 28px 28px 28px;
+  border-radius: 24px;
   border-color: rgba(233, 181, 174, .35);
   background: linear-gradient(145deg, rgba(225, 158, 151, .25), rgba(255, 255, 255, .04));
-  box-shadow: 24px 24px 0 rgba(218, 165, 153, .08), 0 26px 70px rgba(0,0,0,.28);
-  transform: rotate(1.5deg);
+  box-shadow: 0 22px 56px rgba(0,0,0,.25);
+  transform: none;
 }
 .hero-card-sm { border-color: rgba(235, 194, 182, .2); background: rgba(255, 248, 242, .09); }
 .hero-card-sm i { color: #e2aaa0; }
@@ -4452,7 +4452,7 @@ html[dir="rtl"] .hero-visual { padding: 80px 0 80px 80px; }
 @media (max-width: 768px) {
   .logo::after { font-size: .36rem; }
   .hero { min-height: auto; padding-bottom: 76px; }
-  .hero-card-main { width: 236px; height: 330px; min-height: 0; border-radius: 100px 22px 22px 22px; }
+  .hero-card-main { width: 236px; height: 330px; min-height: 0; border-radius: 22px; }
   .categories { padding: 88px 0 92px; }
   .categories::before { top: 24px; font-size: .54rem; }
   .category-img { height: 230px; }
