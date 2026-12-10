@@ -1239,19 +1239,17 @@
       },
 
       getShippingBreakdown(governorate, subtotal) {
+        const quotedBase = this.shippingPrices[governorate] || 106;
         const base = this.getShippingPrice(governorate);
         if (!governorate || subtotal >= 2500) return { base: 0, postalFee: 0, vat: 0, codFee: 0, shippingStoreSurcharge: 0, visaDiscount: 0, total: 0 };
         const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value || '';
         const codFee = paymentMethod === 'cod' ? this.getCodFee(subtotal) : 0;
         const visaDiscount = paymentMethod === 'visa' ? 10 : 0;
-        // Both postal fees and VAT are calculated from the quoted base rate.
-        const multiplier = this.shippingRateMultiplier;
-        const postalFee = base * this.postalFeeRate;
-        const vat = base * this.vatRate;
-        const discountedCodFee = codFee * multiplier;
-        const shippingStoreSurcharge = this.shippingStoreSurcharge * multiplier;
-        const discountedVisa = visaDiscount * multiplier;
-        return { base, postalFee, vat, codFee: discountedCodFee, shippingStoreSurcharge, visaDiscount: discountedVisa, total: Math.max(0, base + postalFee + vat + discountedCodFee + shippingStoreSurcharge - discountedVisa) };
+        // Only the quoted shipping price is halved. All fees stay at their original values.
+        const postalFee = quotedBase * this.postalFeeRate;
+        const vat = quotedBase * this.vatRate;
+        const shippingStoreSurcharge = this.shippingStoreSurcharge;
+        return { base, postalFee, vat, codFee, shippingStoreSurcharge, visaDiscount, total: Math.max(0, base + postalFee + vat + codFee + shippingStoreSurcharge - visaDiscount) };
       },
 
       async applyPromoCode() {

@@ -3315,3 +3315,45 @@ body.lang-ar .toggle-pw {
 .offer-countdown.is-expired { background: #f2f2f2; color: #777; border-color: #ddd; }
 .offer-countdown-preview { margin: 0; font-size: 12px; }
 .offer-admin-tag { background: #fff4e5 !important; color: #a65300 !important; border-color: #ffd39b !important; }
+
+
+/* ============================================
+   LOVARA EDITORIAL REFRESH — CATEGORY PAGES
+   ============================================ */
+:root {
+  --primary: #b96f69;
+  --primary-dark: #94524f;
+  --secondary: #21191b;
+  --accent: #b96f69;
+  --bg: #f8f3ee;
+  --text: #33282a;
+  --text-light: #756a69;
+  --border: rgba(109, 77, 70, .14);
+  --shadow: 0 8px 22px rgba(69, 45, 42, .07);
+  --shadow-lg: 0 24px 60px rgba(37, 22, 24, .14);
+}
+body { background: #f8f3ee; color: var(--text); }
+.navbar { background: rgba(248,243,238,.82); border-bottom-color: rgba(83,52,47,.12); }
+.navbar.scrolled { background: rgba(248,243,238,.97); box-shadow: 0 10px 30px rgba(50,31,31,.08); }
+.logo { letter-spacing: .2em; }
+.logo::after { content: 'STUDIO'; display: block; margin-top: -4px; color: #a95f61; font: 500 .42rem/1 'Jost',sans-serif; letter-spacing: .42em; text-align: center; }
+.page-header { background: #21191b; min-height: 330px; }
+.page-header::before { opacity: .18; background: radial-gradient(circle at 28% 30%, rgba(218,159,148,.45), transparent 34%); }
+.page-header::after { border-color: rgba(225,170,158,.2); }
+.page-header h1 { letter-spacing: -.02em; }
+.category-nav { background: #eee4db; border-bottom-color: rgba(109,77,70,.13); }
+.category-nav .cat-nav-link:hover, .category-nav .cat-nav-link.active { color: #94524f; border-bottom-color: #b96f69; }
+.products-section { background: #f8f3ee; }
+.product-filters input, .product-filters select, .product-filters button { border-color: rgba(109,77,70,.18); background: #fffdf9; }
+.product-filters button { background: #21191b; }
+.product-filters button:hover { background: #b96f69; }
+.product-card { border: 1px solid rgba(109,77,70,.12); border-radius: 22px 22px 10px 10px; background: #fffdf9; box-shadow: 0 7px 20px rgba(69,45,42,.06); }
+.product-card:hover { transform: translateY(-7px); box-shadow: var(--shadow-lg); }
+.product-img-wrap { background: #e9ddd4; border-radius: 18px 18px 6px 6px; }
+.product-img { filter: saturate(.9) contrast(.98); }
+.product-price { color: #94524f; }
+.product-actions .add-to-cart, .product-actions .btn-buy-now { background: #b96f69; }
+.product-actions .add-to-cart:hover, .product-actions .btn-buy-now:hover { background: #94524f; }
+.footer { background: #171314; }
+.footer-bottom { background: #100d0e; }
+@media (max-width: 600px) { .logo::after { font-size: .36rem; } }

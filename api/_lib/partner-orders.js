@@ -70,14 +70,16 @@ function expectedShipping(governorate, subtotal, paymentMethod) {
     'North Sinai': 106, 'South Sinai': 106
   };
   if (!governorate || subtotal >= 2500) return 0;
-  const base = (prices[governorate] || 106) * 0.5;
-  const postalFee = base * 0.10;
-  const vat = base * 0.14;
+  const quotedBase = prices[governorate] || 106;
+  const base = quotedBase * 0.5;
+  // Only the quoted shipping price is halved. All fees stay at their original values.
+  const postalFee = quotedBase * 0.10;
+  const vat = quotedBase * 0.14;
   const codFee = paymentMethod === 'cod'
-    ? ((subtotal <= 500 ? 5 : Math.min(subtotal * 0.01, 300)) + 10) * 0.5
+    ? (subtotal <= 500 ? 5 : Math.min(subtotal * 0.01, 300)) + 10
     : 0;
-  const storeSurcharge = 6 * 0.5;
-  const visaDiscount = paymentMethod === 'visa' ? 10 * 0.5 : 0;
+  const storeSurcharge = 6;
+  const visaDiscount = paymentMethod === 'visa' ? 10 : 0;
   return Math.max(0, base + postalFee + vat + codFee + storeSurcharge - visaDiscount);
 }
 

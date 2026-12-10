@@ -4253,3 +4253,209 @@ html[dir="rtl"] .marquee-content {
   .categories, .shop, .about, .contact { padding-top: 72px; padding-bottom: 72px; }
   .footer-grid { grid-template-columns: repeat(2, 1fr); gap: 28px; }
 }
+
+
+/* ============================================
+   LOVARA EDITORIAL REFRESH
+   A quieter, more distinctive fashion direction.
+   ============================================ */
+:root {
+  --black: #171314;
+  --off-black: #21191b;
+  --dark: #33282a;
+  --mid: #756a69;
+  --off-white: #f5efe9;
+  --pink: #d99b98;
+  --pink-light: #f3dfda;
+  --pink-dark: #a95f61;
+  --gold: #b99562;
+  --gold-light: #ead5ae;
+  --primary: #b96f69;
+  --primary-dark: #94524f;
+  --shadow-sm: 0 4px 16px rgba(37, 22, 24, .07);
+  --shadow-md: 0 14px 34px rgba(37, 22, 24, .12);
+  --shadow-lg: 0 24px 60px rgba(37, 22, 24, .16);
+}
+
+body {
+  background: #f8f3ee;
+  color: var(--off-black);
+}
+
+.navbar {
+  background: rgba(248, 243, 238, .78);
+  border-bottom-color: rgba(83, 52, 47, .12);
+}
+.navbar.scrolled {
+  background: rgba(248, 243, 238, .97);
+  box-shadow: 0 10px 30px rgba(50, 31, 31, .08);
+}
+.logo {
+  position: relative;
+  letter-spacing: .2em;
+}
+.logo::after {
+  content: 'STUDIO';
+  display: block;
+  margin-top: -4px;
+  color: var(--pink-dark);
+  font: 500 .42rem/1 var(--font-sans);
+  letter-spacing: .42em;
+  text-align: center;
+}
+.nav-link::after { background: var(--primary); }
+.btn-primary { background: var(--primary); }
+.btn-primary:hover { background: var(--primary-dark); }
+
+.hero {
+  min-height: min(860px, 100vh);
+  background:
+    radial-gradient(circle at 77% 21%, rgba(210, 145, 137, .2), transparent 23%),
+    radial-gradient(circle at 12% 92%, rgba(183, 147, 98, .15), transparent 24%),
+    #21191b;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: .09;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255,255,255,.8) .55px, transparent .55px);
+  background-size: 5px 5px;
+  mix-blend-mode: soft-light;
+}
+.hero-shape { opacity: .07; }
+.hero-content { max-width: 610px; }
+.hero-eyebrow {
+  color: #e3afa6;
+  letter-spacing: .14em;
+}
+.hero-title {
+  font-size: clamp(3.2rem, 7vw, 6.4rem);
+  letter-spacing: -.035em;
+}
+.hero-title em { color: #e4aaa5; }
+.hero-sub { color: rgba(255,255,255,.72); max-width: 34rem; }
+.hero-ctas .btn-primary {
+  background: #d1837d;
+  box-shadow: 0 12px 28px rgba(209, 131, 125, .22);
+}
+.hero-ctas .btn-primary:hover { background: #b96b67; }
+.hero-card-main {
+  width: min(34vw, 360px);
+  height: min(58vw, 500px);
+  min-height: 390px;
+  border-radius: 150px 28px 28px 28px;
+  border-color: rgba(233, 181, 174, .35);
+  background: linear-gradient(145deg, rgba(225, 158, 151, .25), rgba(255, 255, 255, .04));
+  box-shadow: 24px 24px 0 rgba(218, 165, 153, .08), 0 26px 70px rgba(0,0,0,.28);
+  transform: rotate(1.5deg);
+}
+.hero-card-sm { border-color: rgba(235, 194, 182, .2); background: rgba(255, 248, 242, .09); }
+.hero-card-sm i { color: #e2aaa0; }
+.hero-card-badge { background: #b96f69; }
+
+.categories {
+  position: relative;
+  padding: 118px 0 126px;
+  background: #f8f3ee;
+}
+.categories::before {
+  content: 'LOVARA / 01';
+  position: absolute;
+  top: 42px;
+  left: 24px;
+  color: rgba(74, 46, 44, .35);
+  font: 600 .62rem var(--font-sans);
+  letter-spacing: .24em;
+}
+.section-eyebrow { color: var(--primary-dark); letter-spacing: .16em; }
+.section-title { letter-spacing: -.02em; }
+.section-title em { color: var(--primary); }
+.categories-grid { gap: 18px; }
+.category-card {
+  border: 1px solid rgba(109, 77, 70, .12);
+  border-radius: 24px 24px 10px 10px;
+  background: #fffdf9;
+  box-shadow: 0 8px 22px rgba(69, 45, 42, .06);
+}
+.category-card:nth-child(3n) { border-radius: 10px 24px 24px 24px; }
+.category-card:hover { transform: translateY(-8px) rotate(-.35deg); box-shadow: var(--shadow-lg); }
+.category-img { height: 286px; background: #e9ddd4; }
+.category-img .cat-img { filter: saturate(.9) contrast(.98); }
+.cat-overlay { background: linear-gradient(180deg, transparent 42%, rgba(34, 22, 23, .28)); opacity: .45; }
+.category-info { padding: 18px 58px 20px 20px; }
+.category-info h3 { font-size: 1.42rem; }
+.cat-link { color: var(--primary-dark); }
+.cat-icon-wrap { box-shadow: 0 7px 16px rgba(64, 39, 36, .16); }
+
+.shop {
+  padding: 118px 0;
+  background: #eee4db;
+}
+.homepage-category-tabs, .filter-bar { gap: 8px; }
+.filter-btn {
+  border-color: rgba(95, 63, 57, .2);
+  background: rgba(255,255,255,.35);
+  color: #715e5b;
+}
+.filter-btn:hover, .filter-btn.active { background: var(--off-black); color: #fff; border-color: var(--off-black); }
+.product-card {
+  border: 1px solid rgba(109, 77, 70, .12);
+  border-radius: 22px 22px 10px 10px;
+  background: #fffdf9;
+  box-shadow: 0 7px 20px rgba(69, 45, 42, .06);
+}
+.product-card:hover { transform: translateY(-7px); box-shadow: var(--shadow-lg); }
+.product-img-wrap { background: #e9ddd4; border-radius: 18px 18px 6px 6px; }
+.product-img-wrap img { mix-blend-mode: multiply; }
+.product-badge { background: var(--off-black); }
+.product-price { color: var(--primary-dark); }
+.product-actions-row .btn-buy-now { background: var(--primary); }
+.product-actions-row .btn-buy-now:hover { background: var(--primary-dark); }
+
+.about {
+  position: relative;
+  overflow: hidden;
+  background: #21191b;
+}
+.about::after {
+  content: 'LOVARA';
+  position: absolute;
+  right: -40px;
+  bottom: -64px;
+  color: rgba(255,255,255,.035);
+  font: 600 12rem/1 var(--font-serif);
+  letter-spacing: .08em;
+  pointer-events: none;
+}
+.about .section-title { color: #fff; }
+.about .section-title em { color: #dda19a; }
+.about-text { color: rgba(255,255,255,.68); }
+.value-item { border-color: rgba(255,255,255,.12); }
+.value-item i { color: #dda19a; }
+
+.marquee-section { background: #b96f69; }
+.contact { background: #f8f3ee; }
+.contact-form { border: 1px solid rgba(109, 77, 70, .12); box-shadow: var(--shadow-md); }
+.footer-top { background: #171314; }
+.footer-bottom { background: #100d0e; }
+
+html[dir="rtl"] .categories::before { left: auto; right: 24px; }
+html[dir="rtl"] .hero-content { padding: 80px 80px 80px 0; }
+html[dir="rtl"] .hero-visual { padding: 80px 0 80px 80px; }
+
+@media (max-width: 900px) {
+  .hero-card-main { width: min(48vw, 340px); }
+}
+@media (max-width: 768px) {
+  .logo::after { font-size: .36rem; }
+  .hero { min-height: auto; padding-bottom: 76px; }
+  .hero-card-main { width: 236px; height: 330px; min-height: 0; border-radius: 100px 22px 22px 22px; }
+  .categories { padding: 88px 0 92px; }
+  .categories::before { top: 24px; font-size: .54rem; }
+  .category-img { height: 230px; }
+  .shop { padding: 90px 0; }
+  .about::after { font-size: 6rem; right: -18px; bottom: -12px; }
+  html[dir="rtl"] .hero-content, html[dir="rtl"] .hero-visual { padding: 40px 24px 0; }
+}

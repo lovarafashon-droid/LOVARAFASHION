@@ -73,6 +73,9 @@ function checkout(items, subtotal) {
 }
 
 async function run() {
+  assert.strictEqual(expectedShipping('Cairo', 500, 'cod').toFixed(2), '73.54', 'only base shipping is halved while COD and other fees stay full');
+  assert.strictEqual(expectedShipping('Cairo', 500, 'visa').toFixed(2), '48.54', 'Visa discount remains at its original value');
+
   assert.strictEqual(assertCheckoutStoreScope(checkout([
     { productId: 'lovaraDress', price: 800, quantity: 1 }
   ], 800)), '', 'the main checkout remains scoped to LOVARA products');
