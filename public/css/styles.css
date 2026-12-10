@@ -619,7 +619,7 @@ input, select, textarea {
 }
 .hero-bestseller-info strong { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-bestseller-info span { color: var(--pink); font-size: .78rem; font-weight: 600; }
-.hero-bestseller-info .hero-bestseller-old-price { color: rgba(255,255,255,.72); font-size: .68rem; font-weight: 500; margin-inline-start: 5px; }
+.hero-bestseller-info #heroBestsellerPrice { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-bestseller-actions { display: flex; gap: 6px; margin-top: 5px; }
 .hero-bestseller-actions button { flex: 1; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; padding: 5px 6px; background: transparent; color: #fff; cursor: pointer; font: inherit; font-size: .68rem; }
 .hero-bestseller-actions button:last-child { background: var(--pink-dark); border-color: var(--pink-dark); }

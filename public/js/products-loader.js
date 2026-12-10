@@ -168,18 +168,14 @@ async function loadHomepageBestseller(products) {
   }
 }
 
-function homepageBestsellerPriceHtml(product, soldQuantity, lang) {
+function homepageBestsellerPriceText(product, soldQuantity, lang) {
   const offer = window.LovaraOffers?.getState(product);
   const currentPrice = Number(offer?.price ?? product.price) || 0;
-  const previousPrice = offer?.active ? Number(offer.originalPrice) || 0 : Number(product.oldPrice) || 0;
-  const oldPriceHtml = previousPrice > currentPrice
-    ? `<del class="hero-bestseller-old-price">EGP ${previousPrice.toFixed(2)}</del>`
-    : '';
   const numericSoldQuantity = Number(soldQuantity) || 0;
-  const soldHtml = numericSoldQuantity > 0
-    ? `<span class="hero-bestseller-sold"> · ${numericSoldQuantity} ${lang === 'ar' ? 'مبيعات' : 'sold'}</span>`
+  const soldText = numericSoldQuantity > 0
+    ? ` · ${numericSoldQuantity} ${lang === 'ar' ? 'مبيعات' : 'sold'}`
     : '';
-  return `<span class="hero-bestseller-current-price">EGP ${currentPrice.toFixed(2)}</span>${oldPriceHtml}${soldHtml}`;
+  return `EGP ${currentPrice.toFixed(2)}${soldText}`;
 }
 
 function renderHomepageBestseller(product, soldQuantity) {
@@ -196,7 +192,7 @@ function renderHomepageBestseller(product, soldQuantity) {
   const lang = window.i18n?.currentLang || localStorage.getItem('lovara_lang') || 'ar';
   const localizedName = window.getLocalizedProductName(product);
   document.getElementById('heroBestsellerName').textContent = localizedName;
-  document.getElementById('heroBestsellerPrice').innerHTML = homepageBestsellerPriceHtml(product, soldQuantity, lang);
+  document.getElementById('heroBestsellerPrice').textContent = homepageBestsellerPriceText(product, soldQuantity, lang);
   info.hidden = false;
   card.classList.add('has-bestseller');
   window.heroBestsellerProduct = product;
@@ -210,7 +206,7 @@ window.refreshHeroBestsellerLanguage = function(lang) {
   if (!nameEl) return;
   nameEl.textContent = window.getLocalizedProductName(product);
   const priceEl = document.getElementById('heroBestsellerPrice');
-  if (priceEl) priceEl.innerHTML = homepageBestsellerPriceHtml(product, window.heroBestsellerSoldQuantity, lang);
+  if (priceEl) priceEl.textContent = homepageBestsellerPriceText(product, window.heroBestsellerSoldQuantity, lang);
 };
 
 window.openHeroBestseller = function(action) {
