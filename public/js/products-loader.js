@@ -168,6 +168,20 @@ async function loadHomepageBestseller(products) {
   }
 }
 
+function homepageBestsellerPriceHtml(product, soldQuantity, lang) {
+  const offer = window.LovaraOffers?.getState(product);
+  const currentPrice = Number(offer?.price ?? product.price) || 0;
+  const previousPrice = offer?.active ? Number(offer.originalPrice) || 0 : Number(product.oldPrice) || 0;
+  const oldPriceHtml = previousPrice > currentPrice
+    ? `<del class="hero-bestseller-old-price">EGP ${previousPrice.toFixed(2)}</del>`
+    : '';
+  const numericSoldQuantity = Number(soldQuantity) || 0;
+  const soldHtml = numericSoldQuantity > 0
+    ? `<span class="hero-bestseller-sold"> · ${numericSoldQuantity} ${lang === 'ar' ? 'مبيعات' : 'sold'}</span>`
+    : '';
+  return `<span class="hero-bestseller-current-price">EGP ${currentPrice.toFixed(2)}</span>${oldPriceHtml}${soldHtml}`;
+}
+
 function renderHomepageBestseller(product, soldQuantity) {
   const card = document.querySelector('.hero-card-main');
   const image = document.getElementById('heroBestsellerImage');
@@ -182,10 +196,11 @@ function renderHomepageBestseller(product, soldQuantity) {
   const lang = window.i18n?.currentLang || localStorage.getItem('lovara_lang') || 'ar';
   const localizedName = window.getLocalizedProductName(product);
   document.getElementById('heroBestsellerName').textContent = localizedName;
-  document.getElementById('heroBestsellerPrice').textContent = `EGP ${(parseFloat(product.price) || 0).toFixed(2)}${soldQuantity ? ` · ${soldQuantity} ${lang === 'ar' ? 'مبيعات' : 'sold'}` : ''}`;
+  document.getElementById('heroBestsellerPrice').innerHTML = homepageBestsellerPriceHtml(product, soldQuantity, lang);
   info.hidden = false;
   card.classList.add('has-bestseller');
   window.heroBestsellerProduct = product;
+  window.heroBestsellerSoldQuantity = soldQuantity;
 }
 
 window.refreshHeroBestsellerLanguage = function(lang) {
@@ -195,10 +210,7 @@ window.refreshHeroBestsellerLanguage = function(lang) {
   if (!nameEl) return;
   nameEl.textContent = window.getLocalizedProductName(product);
   const priceEl = document.getElementById('heroBestsellerPrice');
-  if (priceEl) {
-    const soldText = priceEl.textContent.match(/(?:·|•)\s*([0-9]+)\s*(?:sold|مبيعات)/i)?.[1];
-    priceEl.textContent = `EGP ${(parseFloat(product.price) || 0).toFixed(2)}${soldText ? ` · ${soldText} ${lang === 'ar' ? 'مبيعات' : 'sold'}` : ''}`;
-  }
+  if (priceEl) priceEl.innerHTML = homepageBestsellerPriceHtml(product, window.heroBestsellerSoldQuantity, lang);
 };
 
 window.openHeroBestseller = function(action) {
