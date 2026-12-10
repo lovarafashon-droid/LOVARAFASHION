@@ -44,7 +44,7 @@
     return date;
   }
   function showLogin() { $('loginPanel').classList.remove('hidden'); $('dashboard').classList.add('hidden'); }
-  function showDashboard(user) { $('loginPanel').classList.add('hidden'); $('dashboard').classList.remove('hidden'); $('logoutButton').classList.remove('hidden'); $('adminIdentity').textContent = user.email || 'Admin'; loadRequests(); loadShops(); }
+  function showDashboard(user) { $('loginPanel').classList.add('hidden'); $('dashboard').classList.remove('hidden'); $('logoutButton').classList.remove('hidden'); $('adminIdentity').textContent = user.email || 'Admin'; loadRequests(); loadReturns(); loadShops(); }
   function dateLabel(value) { const date = asDate(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString('ar-EG') : 'غير محدد'; }
   function dateInputValue(value) {
     const date = asDate(value);
@@ -127,6 +127,51 @@
       console.error('[LOVARA admin requests]', error);
       container.innerHTML = `<div class="empty">تعذر تحميل الطلبات: ${escapeHtml(error.message)}</div>`;
     }
+  }
+
+  function returnTypeLabel(type) { return String(type || '').toLowerCase() === 'exchange' ? 'استبدال' : 'استرجاع'; }
+  function returnReasonLabel(reason) {
+    return ({ size: 'المقاس غير مناسب', damaged: 'المنتج تالف', different: 'المنتج مختلف عن الوصف', other: 'سبب آخر' })[reason] || reason || 'غير محدد';
+  }
+  function returnImage(request) {
+    const source = request.imageUrl || request.imageDataUrl || '';
+    return source ? `<img src="${escapeHtml(source)}" alt="صورة المنتج" loading="lazy">` : '<div class="return-image-placeholder">لا توجد صورة</div>';
+  }
+  function renderReturn(request) {
+    const name = `${request.firstName || ''} ${request.lastName || ''}`.trim() || 'عميل LOVARA';
+    const status = request.status === 'approved' ? 'تم القبول' : request.status === 'rejected' ? 'تم الرفض' : 'قيد المراجعة';
+    const delivery = request.notification?.status === 'queued' ? `البريد: تم التجهيز (${escapeHtml(request.notification.provider || 'queue')})` : request.notification?.status === 'failed' ? 'البريد: تعذر الإرسال' : 'البريد: لم يُرسل بعد';
+    return `<article class="card return-card"><div>${returnImage(request)}</div><div><h2>${escapeHtml(name)} <span class="status">${status}</span></h2><div class="meta">البريد: ${escapeHtml(request.email || 'غير موجود')}<br>الهاتف: ${escapeHtml(request.phone || 'غير محدد')}<br>رقم الطلب: ${escapeHtml(request.orderNumber || 'غير محدد')}<br>نوع الطلب: ${escapeHtml(returnTypeLabel(request.type))}<br>المنتج: ${escapeHtml(request.productName || 'غير محدد')}<br>السبب: ${escapeHtml(returnReasonLabel(request.reason))}<br>التفاصيل: ${escapeHtml(request.details || 'لا توجد تفاصيل')}<br>تاريخ الطلب: ${dateLabel(request.date || request.createdAt)}<br>${delivery}</div><div class="card-actions"><button class="btn green" data-approve-return="${escapeHtml(request.id)}">قبول وإرسال البريد</button><button class="btn red" data-reject-return="${escapeHtml(request.id)}">رفض وإرسال البريد</button></div></div></article>`;
+  }
+  async function loadReturns() {
+    const container = $('returnsList');
+    if (!container) return;
+    container.innerHTML = '<div class="notice">جارٍ تحميل طلبات الإرجاع…</div>';
+    try {
+      const snapshot = await db.collection('returns').get();
+      const requests = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter(request => String(request.status || 'pending') === 'pending').sort((a, b) => asDate(b.date || b.createdAt) - asDate(a.date || a.createdAt));
+      $('pendingReturnsCount').textContent = String(requests.length);
+      if (!requests.length) { container.innerHTML = '<div class="empty">لا توجد طلبات إرجاع معلّقة حاليًا.</div>'; return; }
+      container.innerHTML = requests.map(renderReturn).join('');
+      container.querySelectorAll('[data-approve-return]').forEach(button => button.addEventListener('click', () => reviewReturn(button.dataset.approveReturn, 'approved', button)));
+      container.querySelectorAll('[data-reject-return]').forEach(button => button.addEventListener('click', () => reviewReturn(button.dataset.rejectReturn, 'rejected', button)));
+    } catch (error) {
+      console.error('[LOVARA admin returns]', error);
+      container.innerHTML = `<div class="empty">تعذر تحميل طلبات الإرجاع: ${escapeHtml(error.message)}</div>`;
+    }
+  }
+  async function reviewReturn(returnId, status, button) {
+    const action = status === 'approved' ? 'قبول' : 'رفض';
+    if (!confirm(`تأكيد ${action} طلب الإرجاع وإرسال بريد للعميل؟`)) return;
+    button.disabled = true;
+    try {
+      const token = await currentAdmin.getIdToken();
+      const response = await fetch('/api/review-return', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ returnId, status }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'تعذر تحديث طلب الإرجاع.');
+      alert(data.emailSent ? `تم ${action} الطلب وتجهيز رسالة البريد للعميل.` : `تم ${action} الطلب، لكن تعذر إرسال البريد تلقائيًا.`);
+      await loadReturns();
+    } catch (error) { alert(error.message || 'تعذر تحديث طلب الإرجاع.'); button.disabled = false; }
   }
 
   function readFinancialInputs(uid) {

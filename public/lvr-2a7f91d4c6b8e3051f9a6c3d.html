@@ -20,7 +20,7 @@
     .finance-editor input{width:130px;max-width:40vw;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:#fff}
     .finance-editor strong{font-size:13px;padding:8px 0}
     .deleted-status{background:#eee;color:#555}
-    @media(max-width:620px){.finance-editor{align-items:stretch}.finance-editor label{flex:1 1 44%}.finance-editor input{width:100%;max-width:none}.finance-editor .btn{justify-content:center}}
+    .return-card .return-image-placeholder{width:120px;height:120px;border-radius:10px;background:#f1efeb;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center}.return-card .meta{overflow-wrap:anywhere}@media(max-width:620px){.finance-editor{align-items:stretch}.finance-editor label{flex:1 1 44%}.finance-editor input{width:100%;max-width:none}.finance-editor .btn{justify-content:center}.return-card .return-image-placeholder{width:76px;height:88px;font-size:10px}}
   </style>
 </head>
 <body>
@@ -28,8 +28,9 @@
   <main class="wrap">
     <section id="loginPanel" class="login hidden"><h1>دخول الأدمن</h1><p>استخدم حساب الأدمن الموجود مسبقًا.</p><form id="loginForm"><div class="field"><label for="adminEmail">البريد الإلكتروني</label><input id="adminEmail" type="email" required autocomplete="username"></div><div class="field"><label for="adminPassword">كلمة المرور</label><input id="adminPassword" type="password" required autocomplete="current-password"></div><button class="btn" type="submit">تسجيل الدخول</button> <span id="loginError" class="error"></span></form></section>
     <section id="dashboard" class="hidden"><div class="head"><div><h1><i class="fas fa-store" style="color:var(--orange)"></i> طلبات المتاجر والاشتراكات</h1><p>مراجعة طلبات الشركاء وإدارة مدة المتجر وحالته.</p></div><div id="adminIdentity" class="meta"></div></div>
-      <div class="tabs"><button class="tab active" data-tab="requests">طلبات المتاجر <span id="pendingCount">0</span></button><button class="tab" data-tab="shops">المتاجر المعتمدة</button></div>
+      <div class="tabs"><button class="tab active" data-tab="requests">طلبات المتاجر <span id="pendingCount">0</span></button><button class="tab" data-tab="returns">طلبات الإرجاع <span id="pendingReturnsCount">0</span></button><button class="tab" data-tab="shops">المتاجر المعتمدة</button></div>
       <section id="requestsPanel" class="tab-panel active"><div id="requestsList" class="notice">جارٍ تحميل الطلبات…</div></section>
+      <section id="returnsPanel" class="tab-panel"><div id="returnsList" class="notice">جارٍ تحميل طلبات الإرجاع…</div></section>
       <section id="shopsPanel" class="tab-panel"><div id="shopsList" class="notice">جارٍ تحميل المتاجر…</div></section>
     </section>
   </main>
