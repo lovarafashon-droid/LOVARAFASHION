@@ -15,6 +15,15 @@ const products = {
     price: 800,
     pricePiece: 800,
     cost: 350
+  },
+  lovaraSaleDress: {
+    name: 'LOVARA sale dress',
+    subcategory: 'dresses',
+    price: 800,
+    pricePiece: 800,
+    salePrice: 700,
+    saleEndsAt: Date.now() + 60_000,
+    cost: 350
   }
 };
 const shops = {
@@ -120,6 +129,11 @@ async function run() {
   ], 1580), db);
   assert.strictEqual(quantityDiscount.items[0].price, 790, 'eligible quantity discount is recalculated from canonical price and quantity');
   assert.strictEqual(quantityDiscount.items[0].quantityDiscountEnabled, true, 'discount eligibility is derived by the server, not the submitted false flag');
+  const saleQuantityDiscount = await canonicalizeCheckoutOrder(checkout([
+    { productId: 'lovaraSaleDress', price: 700, quantity: 2, quantityDiscountEnabled: true }
+  ], 1400), db);
+  assert.strictEqual(saleQuantityDiscount.items[0].price, 700, 'active sale price is not reduced by a second quantity discount');
+  assert.strictEqual(saleQuantityDiscount.items[0].quantityDiscountEnabled, false, 'the server disables quantity discounts for active-sale products');
   const forgedDiscount = await canonicalizeCheckoutOrder(checkout([
     { productId: 'lovaraDress', price: 800, quantity: 1, quantityDiscountEnabled: true }
   ], 800), db);

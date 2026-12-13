@@ -209,14 +209,15 @@ async function canonicalizeCheckoutOrder(orderData, db = admin().firestore(), op
     const piecePrice = positivePrice(product.pricePiece ?? product.price);
     const dozenPrice = positivePrice(product.priceDozen || product.price);
     let basePrice = pricingUnit === 'dozen' ? dozenPrice : piecePrice;
+    let saleActive = false;
     if (pricingUnit === 'piece') {
       const salePrice = positivePrice(product.salePrice);
       const saleEndsAt = timestampMillis(product.saleEndsAt);
-      if (salePrice > 0 && saleEndsAt > Date.now()) basePrice = salePrice;
+      saleActive = salePrice > 0 && salePrice < piecePrice && saleEndsAt > Date.now();
+      if (saleActive) basePrice = salePrice;
     }
-    // The browser flag is untrusted. Eligibility is derived from canonical catalog
-    // price and unit; the same per-line quantity bands are applied by the UI.
-    const discountEnabled = pricingUnit !== 'dozen' && basePrice > 100;
+    // The browser flag is untrusted. Active catalog sales are exclusive with quantity discounts.
+    const discountEnabled = pricingUnit !== 'dozen' && !saleActive && basePrice > 100;
     let quantityDiscount = 0;
     if (discountEnabled && basePrice > 100) {
       quantityDiscount = quantity >= 3 ? 20 : quantity === 2 ? 10 : 0;

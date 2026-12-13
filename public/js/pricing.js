@@ -9,10 +9,8 @@
     return Math.max(1, Number(item?.quantity ?? item?.qty) || 1);
   }
 
-  function baseUnitPrice(item) {
+  function activeSalePrice(item) {
     const regularPrice = Number(item?.price ?? item?.pricePiece) || 0;
-    const pricingUnit = item?.pricingUnit || 'piece';
-    if (item?.storeId || pricingUnit === 'dozen') return regularPrice;
     const salePrice = Number(item?.salePrice) || 0;
     const rawEnd = item?.saleEndsAt;
     const saleEndsAt = rawEnd?.toMillis ? rawEnd.toMillis()
@@ -20,7 +18,14 @@
         : rawEnd instanceof Date ? rawEnd.getTime() : Number(rawEnd) || 0;
     return salePrice > 0 && salePrice < regularPrice && saleEndsAt > Date.now()
       ? salePrice
-      : regularPrice;
+      : 0;
+  }
+
+  function baseUnitPrice(item) {
+    const regularPrice = Number(item?.price ?? item?.pricePiece) || 0;
+    const pricingUnit = item?.pricingUnit || 'piece';
+    if (item?.storeId || pricingUnit === 'dozen') return regularPrice;
+    return activeSalePrice(item) || regularPrice;
   }
 
   function discountPerPiece(totalQuantity) {
@@ -31,9 +36,10 @@
   }
 
   function isEligible(item) {
-    // The offer is for individual pieces; do not apply it to a dozen-priced line.
+    // Quantity discounts do not stack with an active sale or apply to a dozen-priced line.
     const unit = item?.pricingUnit || 'piece';
-    return !item?.storeId && unit !== 'dozen' && baseUnitPrice(item) > PRICE_THRESHOLD;
+    return !item?.storeId && unit !== 'dozen' && !activeSalePrice(item)
+      && baseUnitPrice(item) > PRICE_THRESHOLD;
   }
 
   function getCartPricing(items) {

@@ -31,6 +31,12 @@ assertEqual(result.lines[0].unitPrice, 200, 'partner products do not receive LOV
 const future = Date.now() + 60_000;
 result = pricing.getCartPricing([{ price: 310, salePrice: 250, saleEndsAt: future, quantity: 1 }]);
 assertEqual(result.lines[0].unitPrice, 250, 'active sale price is used for cart and checkout pricing');
+result = pricing.getCartPricing([{ price: 310, salePrice: 250, saleEndsAt: future, quantity: 2 }]);
+assertEqual(result.lines[0].unitPrice, 250, 'two active-sale pieces receive only the sale price, not the extra quantity discount');
+assertEqual(result.lines[0].total, 500, 'two active-sale pieces are charged at the sale price each');
+assertEqual(result.lines[0].discountPerPiece, 0, 'quantity discount is disabled while the sale is active');
+result = pricing.getCartPricing([{ price: 310, salePrice: 250, saleEndsAt: future, quantity: 3 }]);
+assertEqual(result.lines[0].unitPrice, 250, 'three active-sale pieces do not stack the higher quantity discount');
 result = pricing.getCartPricing([{ price: 310, salePrice: 250, saleEndsAt: Date.now() - 1, quantity: 1 }]);
 assertEqual(result.lines[0].unitPrice, 310, 'expired sale falls back to the original price');
 result = pricing.getCartPricing([{ price: 310, salePrice: 350, saleEndsAt: future, quantity: 1 }]);
