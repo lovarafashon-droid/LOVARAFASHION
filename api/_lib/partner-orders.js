@@ -115,6 +115,9 @@ async function canonicalizeCheckoutOrder(orderData, db = admin().firestore(), op
 
   const shopCache = new Map();
   const normalizedItems = [];
+  let promoEligibleQuantity = 0;
+  let promoEligibleSubtotal = 0;
+  let lovaraPromoEligibleSubtotal = 0;
 
   for (const item of orderData.items) {
     const quantity = validateQuantity(item);
@@ -150,7 +153,12 @@ async function canonicalizeCheckoutOrder(orderData, db = admin().firestore(), op
       const originalPrice = positivePrice(product.price);
       const salePrice = positivePrice(product.salePrice);
       const saleEndsAt = timestampMillis(product.saleEndsAt);
-      const currentPrice = salePrice > 0 && salePrice < originalPrice && saleEndsAt > Date.now() ? salePrice : originalPrice;
+      const saleActive = salePrice > 0 && salePrice < originalPrice && saleEndsAt > Date.now();
+      const currentPrice = saleActive ? salePrice : originalPrice;
+      if (!saleActive) {
+        promoEligibleQuantity += quantity;
+        promoEligibleSubtotal += currentPrice * quantity;
+      }
       if (!options.useCanonicalPrices && Math.abs(currentPrice - submittedPrice) > 0.01) {
         throw new PartnerOrderError(`تغير سعر ${product.name || 'أحد المنتجات'}. حدّث السلة قبل تأكيد الطلب.`, 409);
       }
@@ -210,11 +218,17 @@ async function canonicalizeCheckoutOrder(orderData, db = admin().firestore(), op
     const dozenPrice = positivePrice(product.priceDozen || product.price);
     let basePrice = pricingUnit === 'dozen' ? dozenPrice : piecePrice;
     let saleActive = false;
+    let offerActive = false;
     if (pricingUnit === 'piece') {
       const salePrice = positivePrice(product.salePrice);
       const saleEndsAt = timestampMillis(product.saleEndsAt);
-      saleActive = salePrice > 0 && salePrice < piecePrice && saleEndsAt > Date.now();
+      offerActive = salePrice > 0 && salePrice < piecePrice && saleEndsAt > Date.now();
+      saleActive = offerActive;
       if (saleActive) basePrice = salePrice;
+    } else {
+      const salePrice = positivePrice(product.salePrice);
+      const saleEndsAt = timestampMillis(product.saleEndsAt);
+      offerActive = salePrice > 0 && salePrice < piecePrice && saleEndsAt > Date.now();
     }
     // The browser flag is untrusted. Active catalog sales are exclusive with quantity discounts.
     const discountEnabled = pricingUnit !== 'dozen' && !saleActive && basePrice > 100;
@@ -223,6 +237,11 @@ async function canonicalizeCheckoutOrder(orderData, db = admin().firestore(), op
       quantityDiscount = quantity >= 3 ? 20 : quantity === 2 ? 10 : 0;
     }
     const canonicalPrice = Math.max(0, basePrice - quantityDiscount);
+    if (!offerActive) {
+      promoEligibleQuantity += quantity;
+      promoEligibleSubtotal += canonicalPrice * quantity;
+      lovaraPromoEligibleSubtotal += canonicalPrice * quantity;
+    }
     if (!options.useCanonicalPrices && Math.abs(canonicalPrice - submittedPrice) > 0.01) {
       throw new PartnerOrderError(`تغير سعر ${product.name || 'أحد المنتجات'}. حدّث السلة قبل تأكيد الطلب.`, 409);
     }
@@ -277,10 +296,10 @@ async function canonicalizeCheckoutOrder(orderData, db = admin().firestore(), op
     throw new PartnerOrderError('إجمالي السلة تغير. أعد مراجعة الأسعار ورسوم الشحن قبل تأكيد الطلب.', 409);
   }
 
-  const totalQuantity = normalizedItems.reduce((sum, item) => sum + item.quantity, 0);
   const promoCode = String(orderData.promoCode || '').trim().toUpperCase();
   let promo = null;
   if (promoCode) {
+    if (!promoEligibleQuantity) throw new PartnerOrderError('كود الخصم لا يسري على المنتجات المعروضة.', 409);
     const promoSnapshot = await db.collection('promoCodes').where('code', '==', promoCode).where('active', '==', true).limit(1).get();
     if (promoSnapshot.empty) throw new PartnerOrderError('كود الخصم لم يعد صالحًا. أعد تطبيقه قبل تأكيد الطلب.', 409);
     const promoDoc = promoSnapshot.docs[0];
@@ -289,7 +308,7 @@ async function canonicalizeCheckoutOrder(orderData, db = admin().firestore(), op
     }
     promo = { id: promoDoc.id, ...promoDoc.data() };
   }
-  const nominalDiscount = promo ? (Number(promo.discount) || 0) * totalQuantity : 0;
+  const nominalDiscount = promo ? (Number(promo.discount) || 0) * promoEligibleQuantity : 0;
   const expectedDiscount = Math.min(nominalDiscount, calculatedSubtotal + shippingExpected);
   const expectedTotal = Math.max(0, calculatedSubtotal + shippingExpected - expectedDiscount);
   if (!options.recalculateTotals && (Math.abs(expectedDiscount - submittedDiscount) > 0.05 || Math.abs(expectedTotal - submittedTotal) > 0.05)) {
@@ -300,13 +319,12 @@ async function canonicalizeCheckoutOrder(orderData, db = admin().firestore(), op
   const commissionPercent = commissionPercentValue !== undefined && commissionPercentValue !== null && commissionPercentValue !== ''
     ? Math.max(0, Number(commissionPercentValue) || 0)
     : Math.max(0, Number(promo?.commission ?? 10) || 10);
-  const employeeCommission = promo ? calculatedSubtotal * commissionPercent / 100 : 0;
+  const employeeCommission = promo ? promoEligibleSubtotal * commissionPercent / 100 : 0;
   const productProfit = normalizedItems.reduce((sum, item) => {
     if (item.storeId) return sum;
     return sum + (amount(item.price) - amount(item.cost)) * item.quantity;
   }, 0);
-  const lovaraSubtotal = normalizedItems.reduce((sum, item) => sum + (!item.storeId ? amount(item.price) * item.quantity : 0), 0);
-  const lovaraDiscount = calculatedSubtotal > 0 ? expectedDiscount * lovaraSubtotal / calculatedSubtotal : 0;
+  const lovaraDiscount = promoEligibleSubtotal > 0 ? expectedDiscount * lovaraPromoEligibleSubtotal / promoEligibleSubtotal : 0;
   const profit = productProfit - lovaraDiscount;
 
   return {

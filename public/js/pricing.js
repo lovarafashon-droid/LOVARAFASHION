@@ -9,22 +9,34 @@
     return Math.max(1, Number(item?.quantity ?? item?.qty) || 1);
   }
 
+  function regularUnitPrice(item) {
+    for (const value of [item?.pricePiece, item?.originalPrice, item?.price]) {
+      const price = Number(value);
+      if (Number.isFinite(price) && price > 0) return price;
+    }
+    return 0;
+  }
+
   function activeSalePrice(item) {
-    const regularPrice = Number(item?.price ?? item?.pricePiece) || 0;
+    const regularPrice = regularUnitPrice(item);
     const salePrice = Number(item?.salePrice) || 0;
     const rawEnd = item?.saleEndsAt;
     const saleEndsAt = rawEnd?.toMillis ? rawEnd.toMillis()
       : rawEnd?.toDate ? rawEnd.toDate().getTime()
-        : rawEnd instanceof Date ? rawEnd.getTime() : Number(rawEnd) || 0;
+        : rawEnd instanceof Date ? rawEnd.getTime()
+          : typeof rawEnd === 'string' ? (Date.parse(rawEnd) || Number(rawEnd) || 0)
+            : Number(rawEnd) || 0;
     return salePrice > 0 && salePrice < regularPrice && saleEndsAt > Date.now()
       ? salePrice
       : 0;
   }
 
   function baseUnitPrice(item) {
-    const regularPrice = Number(item?.price ?? item?.pricePiece) || 0;
     const pricingUnit = item?.pricingUnit || 'piece';
-    if (item?.storeId || pricingUnit === 'dozen') return regularPrice;
+    if (pricingUnit === 'dozen') {
+      return Number(item?.priceDozen ?? item?.price) || Number(item?.price) || regularUnitPrice(item);
+    }
+    const regularPrice = regularUnitPrice(item);
     return activeSalePrice(item) || regularPrice;
   }
 
@@ -79,6 +91,7 @@
   global.LovaraPricing = {
     PRICE_THRESHOLD,
     quantityOf,
+    hasActiveSale: item => activeSalePrice(item) > 0,
     baseUnitPrice,
     discountPerPiece,
     isEligible,

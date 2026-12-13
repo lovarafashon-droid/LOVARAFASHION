@@ -414,7 +414,7 @@
     @media(max-width:640px){.promo-row{flex-direction:column}.promo-row button{width:100%}}
 </style>
 
-  <script src="/js/pricing.js?v=sale-price-2"></script>
+  <script src="/js/pricing.js?v=sale-price-3"></script>
 </head>
 <body>
   <header class="navbar" id="navbar">
@@ -990,6 +990,37 @@
           const item = this.cart[i];
           if (item.storeId) {
             this.cart[i].cost = 0;
+            let foundPartnerProduct = false;
+            try {
+              const productId = String(item.productId || item.id || '').trim();
+              if (productId) {
+                const productSnap = await this.db.collection('shops').doc(item.storeId).collection('products').doc(productId).get();
+                if (productSnap.exists) {
+                  const product = productSnap.data() || {};
+                  const regularPrice = Number(product.price) || 0;
+                  const salePrice = Number(product.salePrice) || 0;
+                  const rawEnd = product.saleEndsAt;
+                  const saleEndsAt = rawEnd?.toMillis ? rawEnd.toMillis()
+                    : rawEnd?.toDate ? rawEnd.toDate().getTime()
+                      : rawEnd instanceof Date ? rawEnd.getTime()
+                        : typeof rawEnd === 'string' ? (Date.parse(rawEnd) || Number(rawEnd) || 0)
+                          : Number(rawEnd) || 0;
+                  if (regularPrice > 0) {
+                    this.cart[i].pricePiece = regularPrice;
+                    this.cart[i].originalPrice = regularPrice;
+                  }
+                  this.cart[i].salePrice = salePrice;
+                  this.cart[i].saleEndsAt = saleEndsAt;
+                  const saleActive = salePrice > 0 && salePrice < regularPrice && saleEndsAt > Date.now();
+                  if (regularPrice > 0) this.cart[i].price = saleActive ? salePrice : regularPrice;
+                  foundPartnerProduct = true;
+                  updated = true;
+                }
+              }
+            } catch (e) {
+              console.warn('[LOVARA Checkout] Could not fetch partner sale data for:', item.name);
+            }
+            if (!foundPartnerProduct) missingCost.push(item.name);
             continue;
           }
           let found = false;
@@ -1002,7 +1033,25 @@
               if (doc.exists) snapshot = { empty: false, docs: [doc] };
             }
             if (!snapshot.empty) {
-              const product = snapshot.docs[0].data();
+              const product = snapshot.docs[0].data() || {};
+              const regularPrice = Number(product.pricePiece ?? product.price) || 0;
+              const salePrice = Number(product.salePrice) || 0;
+              const rawSaleEnd = product.saleEndsAt;
+              const saleEndsAt = rawSaleEnd?.toMillis ? rawSaleEnd.toMillis()
+                : rawSaleEnd?.toDate ? rawSaleEnd.toDate().getTime()
+                  : rawSaleEnd instanceof Date ? rawSaleEnd.getTime()
+                    : typeof rawSaleEnd === 'string' ? (Date.parse(rawSaleEnd) || Number(rawSaleEnd) || 0)
+                      : Number(rawSaleEnd) || 0;
+              if (regularPrice > 0) {
+                this.cart[i].pricePiece = regularPrice;
+                this.cart[i].originalPrice = regularPrice;
+                if (this.cart[i].pricingUnit !== 'dozen') {
+                  this.cart[i].price = salePrice > 0 && salePrice < regularPrice && saleEndsAt > Date.now() ? salePrice : regularPrice;
+                }
+                updated = true;
+              }
+              this.cart[i].salePrice = salePrice;
+              this.cart[i].saleEndsAt = saleEndsAt;
               if ((!Array.isArray(this.cart[i].sizes) || this.cart[i].sizes.length === 0) && Array.isArray(product.sizes) && product.sizes.length > 0) {
                 this.cart[i].sizes = [...product.sizes];
                 updated = true;
@@ -1066,6 +1115,21 @@
           item.qty = normalizedQuantity;
         });
         const cartPricing = window.LovaraPricing ? LovaraPricing.getCartPricing(this.cart) : null;
+        if (this.promo) {
+          const promoMsg = document.getElementById('promoMsg');
+          const eligibleUnits = this.getPromoUnits();
+          if (!eligibleUnits) {
+            this.promo = null;
+            if (promoMsg) {
+              promoMsg.textContent = 'لا يمكن تطبيق كود الخصم على المنتجات المعروضة';
+              promoMsg.className = 'promo-msg bad';
+            }
+          } else if (promoMsg) {
+            const excludedUnits = this.cart.reduce((sum, item) => sum + (this.isPromoExcludedItem(item) ? Math.max(1, Number(item.quantity || item.qty) || 1) : 0), 0);
+            promoMsg.textContent = `تم تطبيق الخصم ${Number(this.promo.discount || 0) * eligibleUnits} جنيه على ${eligibleUnits} قطعة${excludedUnits ? ' (باستثناء المنتجات المعروضة)' : ''}`;
+            promoMsg.className = 'promo-msg ok';
+          }
+        }
         let subtotal = cartPricing ? cartPricing.subtotal : 0;
         const defaultSizes = ['XS','S','M','L','XL','XXL','One Size'];
 
@@ -1255,6 +1319,12 @@
       async applyPromoCode() {
         const input = document.getElementById('promoCode'); const msg = document.getElementById('promoMsg');
         const code = (input?.value || '').trim().toUpperCase(); if (!code) return;
+        if (!this.getPromoUnits()) {
+          this.promo = null;
+          if (msg) { msg.textContent = 'لا يمكن تطبيق كود الخصم على المنتجات المعروضة'; msg.className = 'promo-msg bad'; }
+          this.renderCartItems();
+          return;
+        }
         if (!this.db) await this.firebaseReady.catch(() => null);
         if (!this.db) { msg.textContent = 'تعذر الاتصال بقاعدة البيانات'; msg.className = 'promo-msg bad'; return; }
         const request = ++this.promoRequest;
@@ -1262,17 +1332,30 @@
           const snap = await this.db.collection('promoCodes').where('code', '==', code).where('active', '==', true).limit(1).get();
           if (request !== this.promoRequest) return;
           if (snap.empty) { this.promo = null; msg.textContent = 'الكود غير صحيح أو غير فعال'; msg.className = 'promo-msg bad'; }
-          else { const d = snap.docs[0].data(); this.promo = { id: snap.docs[0].id, ...d, code }; msg.textContent = `تم تطبيق الخصم ${Number(d.discount || 0) * this.getPromoUnits()} جنيه على ${this.getPromoUnits()} قطعة`; msg.className = 'promo-msg ok'; }
+          else { const d = snap.docs[0].data(); this.promo = { id: snap.docs[0].id, ...d, code }; }
           this.renderCartItems();
         } catch (e) { this.promo = null; msg.textContent = 'تعذر التحقق من الكود'; msg.className = 'promo-msg bad'; }
       },
 
 
       getPromoUnits() {
-        return (this.cart || []).reduce((sum, item) => sum + Math.max(1, Number(item.quantity || item.qty) || 1), 0);
+        return (this.cart || []).reduce((sum, item) => sum + (this.isPromoExcludedItem(item) ? 0 : Math.max(1, Number(item.quantity || item.qty) || 1)), 0);
+      },
+      isPromoExcludedItem(item) {
+        return !!window.LovaraPricing?.hasActiveSale?.(item);
       },
       getPromoDiscountTotal() {
         return this.promo ? (Number(this.promo.discount) || 0) * this.getPromoUnits() : 0;
+      },
+      getPromoEligibleSubtotal() {
+        const items = this.cart || [];
+        const cartPricing = window.LovaraPricing ? LovaraPricing.getCartPricing(items) : null;
+        return items.reduce((sum, item, index) => {
+          if (this.isPromoExcludedItem(item)) return sum;
+          const quantity = Math.max(1, Number(item.quantity || item.qty) || 1);
+          const unitPrice = cartPricing?.lines?.[index]?.unitPrice ?? (Number(item.price) || 0);
+          return sum + unitPrice * quantity;
+        }, 0);
       },
       getAppliedDiscount() {
         const subtotal = window.LovaraPricing ? LovaraPricing.getCartPricing(this.cart || []).subtotal : (this.cart || []).reduce((sum, item) => sum + (Number(item.price) || 0) * Math.max(1, Number(item.quantity || item.qty) || 1), 0);
@@ -1285,12 +1368,12 @@
         const percentValue = this.promo.commissionPercent ?? this.promo.employeeProfitPercent;
         if (percentValue !== undefined && percentValue !== null && percentValue !== '') {
           const percent = Math.max(0, Number(percentValue) || 0);
-          const sales = window.LovaraPricing ? LovaraPricing.getCartPricing(this.cart || []).subtotal : (this.cart || []).reduce((sum, item) => sum + (Number(item.price) || 0) * Math.max(1, Number(item.quantity || item.qty) || 1), 0);
+          const sales = this.getPromoEligibleSubtotal();
           return sales * percent / 100;
         }
         // Legacy codes now use their commission value as a percentage too.
         const percent = Math.max(0, Number(this.promo.commission ?? 10) || 10);
-        const sales = window.LovaraPricing ? LovaraPricing.getCartPricing(this.cart || []).subtotal : (this.cart || []).reduce((sum, item) => sum + (Number(item.price) || 0) * Math.max(1, Number(item.quantity || item.qty) || 1), 0);
+        const sales = this.getPromoEligibleSubtotal();
         return sales * percent / 100;
       },
       calculateShipping(subtotal) {

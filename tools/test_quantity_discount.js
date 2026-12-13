@@ -31,6 +31,17 @@ assertEqual(result.lines[0].unitPrice, 200, 'partner products do not receive LOV
 const future = Date.now() + 60_000;
 result = pricing.getCartPricing([{ price: 310, salePrice: 250, saleEndsAt: future, quantity: 1 }]);
 assertEqual(result.lines[0].unitPrice, 250, 'active sale price is used for cart and checkout pricing');
+result = pricing.getCartPricing([{ price: 250, pricePiece: 310, salePrice: 250, saleEndsAt: future, quantity: 1 }]);
+assertEqual(result.lines[0].unitPrice, 250, 'a preview-overridden price still compares the sale against the original pricePiece');
+assertEqual(pricing.hasActiveSale({ price: 250, pricePiece: 310, salePrice: 250, saleEndsAt: future }), true, 'sale status is detected when the visible price was replaced by preview');
+assertEqual(pricing.hasActiveSale({ price: 250, pricePiece: 0, originalPrice: 310, salePrice: 250, saleEndsAt: future }), true, 'sale detection falls back to another positive original-price field');
+result = pricing.getCartPricing([{ storeId: 'shop-a', price: 300, pricePiece: 300, salePrice: 250, saleEndsAt: future, quantity: 2 }]);
+assertEqual(result.lines[0].unitPrice, 250, 'partner products show their active catalog sale price');
+assertEqual(result.lines[0].discountPerPiece, 0, 'partner sale does not stack a LOVARA quantity discount');
+const dozenSale = { price: 9000, priceDozen: 9000, pricePiece: 1200, salePrice: 1100, saleEndsAt: future, pricingUnit: 'dozen' };
+result = pricing.getCartPricing([dozenSale]);
+assertEqual(result.lines[0].unitPrice, 9000, 'a piece sale does not replace the selected dozen price');
+assertEqual(pricing.hasActiveSale(dozenSale), true, 'sale eligibility remains visible to coupon logic for dozen-priced products');
 result = pricing.getCartPricing([{ price: 310, salePrice: 250, saleEndsAt: future, quantity: 2 }]);
 assertEqual(result.lines[0].unitPrice, 250, 'two active-sale pieces receive only the sale price, not the extra quantity discount');
 assertEqual(result.lines[0].total, 500, 'two active-sale pieces are charged at the sale price each');
