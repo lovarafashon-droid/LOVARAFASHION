@@ -10,7 +10,17 @@
   }
 
   function baseUnitPrice(item) {
-    return Number(item?.price ?? item?.pricePiece) || 0;
+    const regularPrice = Number(item?.price ?? item?.pricePiece) || 0;
+    const pricingUnit = item?.pricingUnit || 'piece';
+    if (item?.storeId || pricingUnit === 'dozen') return regularPrice;
+    const salePrice = Number(item?.salePrice) || 0;
+    const rawEnd = item?.saleEndsAt;
+    const saleEndsAt = rawEnd?.toMillis ? rawEnd.toMillis()
+      : rawEnd?.toDate ? rawEnd.toDate().getTime()
+        : rawEnd instanceof Date ? rawEnd.getTime() : Number(rawEnd) || 0;
+    return salePrice > 0 && salePrice < regularPrice && saleEndsAt > Date.now()
+      ? salePrice
+      : regularPrice;
   }
 
   function discountPerPiece(totalQuantity) {

@@ -53,7 +53,7 @@ window.LovaraOffers = window.LovaraOffers || {
     const originalPrice = Number(product?.pricePiece ?? product?.price) || 0;
     const salePrice = Number(product?.salePrice) || 0;
     const endsAt = Number(product?.saleEndsAt) || 0;
-    const active = salePrice > 0 && endsAt > now;
+    const active = salePrice > 0 && salePrice < originalPrice && endsAt > now;
     return {
       active,
       originalPrice,
@@ -1371,10 +1371,11 @@ const CategoryApp = {
     const productColors = this.getProductVariants(product, 'colors');
     const sizesHtml = productSizes.map((s, i) => `<label class="buy-now-option"><input type="radio" name="buySize" value="${s}" ${i === 0 ? 'checked' : ''}><span>${s}</span></label>`).join('');
     const colorsHtml = productColors.map((c, i) => `<label class="buy-now-option"><input type="radio" name="buyColor" value="${c}" ${i === 0 ? 'checked' : ''}><span style="background:${c};color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.3)">${c}</span></label>`).join('');
+    const offer = window.LovaraOffers ? window.LovaraOffers.getState(product) : { active: false, price: parseFloat(product.pricePiece ?? product.price) || 0, originalPrice: parseFloat(product.pricePiece ?? product.price) || 0 };
     const modal = document.createElement('div');
     modal.id = 'buyNowModal';
     modal.className = 'buy-now-modal';
-    modal.innerHTML = `<div class="buy-now-overlay" onclick="CategoryApp.closeBuyNowModal()"></div><div class="buy-now-content"><button class="buy-now-close" onclick="CategoryApp.closeBuyNowModal()"><i class="fas fa-times"></i></button><div class="buy-now-product"><img src="${product.imageUrl || 'https://via.placeholder.com/80x100?text=LOVARA'}" alt="${product.name}" onerror="this.src='https://via.placeholder.com/80x100?text=LOVARA'"><div class="buy-now-product-info"><h3>${product.name}</h3><p class="buy-now-price">EGP ${product.price ? (parseFloat(product.price) || 0).toFixed(2) : '0.00'}</p></div></div>${sizesHtml ? `<div class="buy-now-section"><label class="buy-now-label">${this.t('selectSize')}</label><div class="buy-now-options">${sizesHtml}</div></div>` : ''}${colorsHtml ? `<div class="buy-now-section"><label class="buy-now-label">${this.t('selectColor')}</label><div class="buy-now-options">${colorsHtml}</div></div>` : ''}<button class="buy-now-btn"><i class="fas fa-${isDirectBuy ? 'bolt' : 'bag-shopping'}"></i>${isDirectBuy ? this.t('buyNow') : this.t('addToCart')}</button></div>`;
+    modal.innerHTML = `<div class="buy-now-overlay" onclick="CategoryApp.closeBuyNowModal()"></div><div class="buy-now-content"><button class="buy-now-close" onclick="CategoryApp.closeBuyNowModal()"><i class="fas fa-times"></i></button><div class="buy-now-product"><img src="${product.imageUrl || 'https://via.placeholder.com/80x100?text=LOVARA'}" alt="${product.name}" onerror="this.src='https://via.placeholder.com/80x100?text=LOVARA'"><div class="buy-now-product-info"><h3>${product.name}</h3><p class="buy-now-price">${offer.active ? `<del>EGP ${offer.originalPrice.toFixed(2)}</del> ` : ''}EGP ${offer.price.toFixed(2)}</p></div></div>${sizesHtml ? `<div class="buy-now-section"><label class="buy-now-label">${this.t('selectSize')}</label><div class="buy-now-options">${sizesHtml}</div></div>` : ''}${colorsHtml ? `<div class="buy-now-section"><label class="buy-now-label">${this.t('selectColor')}</label><div class="buy-now-options">${colorsHtml}</div></div>` : ''}<button class="buy-now-btn"><i class="fas fa-${isDirectBuy ? 'bolt' : 'bag-shopping'}"></i>${isDirectBuy ? this.t('buyNow') : this.t('addToCart')}</button></div>`;
     document.body.appendChild(modal);
     modal.querySelectorAll('.buy-now-overlay, .buy-now-close').forEach(button => {
       button.addEventListener('click', () => this.closeBuyNowModal());
