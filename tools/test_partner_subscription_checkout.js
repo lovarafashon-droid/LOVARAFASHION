@@ -73,7 +73,7 @@ global.fetch = async (_url, options) => {
   return { ok: true, json: async () => ({ id: 'xpay-session-1', clientSecret: 'client-secret', expiresAt: new Date(Date.now() + 3600000).toISOString() }) };
 };
 
-const endpoint = require('../api/xpay/create-partnership-checkout');
+const endpoint = require('../api/_lib/xpay/create-partnership-checkout');
 function responseRecorder() {
   return { statusCode: 200, body: null, headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
 }

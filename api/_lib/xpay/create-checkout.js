@@ -1,6 +1,6 @@
 const crypto = require('crypto');
-const { orderTotal, admin } = require('../_lib/firestore');
-const { assertCheckoutStoreScope, canonicalizeCheckoutOrder } = require('../_lib/partner-orders');
+const { orderTotal, admin } = require('../firestore');
+const { assertCheckoutStoreScope, canonicalizeCheckoutOrder } = require('../partner-orders');
 
 const required = ['XPAY_CHECKOUT_URL', 'XPAY_API_KEY', 'FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'];
 

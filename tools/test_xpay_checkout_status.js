@@ -44,7 +44,7 @@ require.cache[firestoreModulePath] = {
   }
 };
 
-const endpoint = require('../api/xpay/checkout-status');
+const endpoint = require('../api/_lib/xpay/checkout-status');
 async function request({ order = 'LOV-ABCDE', storeId = 'shop-a', token = '', auth = '' } = {}) {
   const result = {
     statusCode: 200,

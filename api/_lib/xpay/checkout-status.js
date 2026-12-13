@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { admin } = require('../_lib/firestore');
+const { admin } = require('../firestore');
 
 const paidStatuses = new Set(['paid', 'succeeded', 'success', 'completed', 'approved']);
 const failedStatuses = new Set(['failed', 'cancelled', 'canceled', 'declined', 'expired']);

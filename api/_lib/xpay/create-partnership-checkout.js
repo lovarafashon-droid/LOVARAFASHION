@@ -1,8 +1,8 @@
 'use strict';
 
 const crypto = require('crypto');
-const { admin } = require('../_lib/firestore');
-const { getPartnerPlan } = require('../_lib/partner-plans');
+const { admin } = require('../firestore');
+const { getPartnerPlan } = require('../partner-plans');
 
 const FIREBASE_REQUIRED = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'];
 const XPAY_REQUIRED = ['XPAY_API_KEY', 'XPAY_WEBHOOK_SECRET'];
