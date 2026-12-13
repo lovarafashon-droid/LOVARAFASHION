@@ -28,4 +28,11 @@ result = pricing.getCartPricing([{ price: 300, quantity: 3, pricingUnit: 'dozen'
 assertEqual(result.lines[0].unitPrice, 300, 'dozen line is not discounted');
 result = pricing.getCartPricing([{ price: 200, quantity: 2, storeId: 'shop-a' }]);
 assertEqual(result.lines[0].unitPrice, 200, 'partner products do not receive LOVARA quantity discounts');
+const future = Date.now() + 60_000;
+result = pricing.getCartPricing([{ price: 310, salePrice: 250, saleEndsAt: future, quantity: 1 }]);
+assertEqual(result.lines[0].unitPrice, 250, 'active sale price is used for cart and checkout pricing');
+result = pricing.getCartPricing([{ price: 310, salePrice: 250, saleEndsAt: Date.now() - 1, quantity: 1 }]);
+assertEqual(result.lines[0].unitPrice, 310, 'expired sale falls back to the original price');
+result = pricing.getCartPricing([{ price: 310, salePrice: 350, saleEndsAt: future, quantity: 1 }]);
+assertEqual(result.lines[0].unitPrice, 310, 'an invalid sale price above the regular price is ignored');
 console.log('quantity discount tests passed');

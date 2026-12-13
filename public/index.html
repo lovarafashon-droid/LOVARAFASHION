@@ -1139,8 +1139,8 @@
   <button class="back-to-top" id="backToTop" aria-label="Back to top"><i class="fas fa-chevron-up"></i></button>
 
   <!-- ===================== SCRIPTS ===================== -->
-  <script src="js/pricing.js?v=quantity-discount1"></script>
-  <script src="categories-shared.js?v=partner-signup-1"></script>
+  <script src="js/pricing.js?v=sale-price-1"></script>
+  <script src="categories-shared.js?v=sale-price-1"></script>
   <script src="js/main.js"></script>
   <script src="js/products-loader.js?v=timed-offers3"></script>
 
@@ -2146,14 +2146,6 @@
       document.getElementById('pmName').textContent = window.getLocalizedProductName?.(product) || product.name || 'Product';
       pmRenderPrice();
 
-      const oldPriceEl = document.getElementById('pmOldPrice');
-      if (product.oldPrice) {
-        oldPriceEl.textContent = 'EGP ' + parseFloat(product.oldPrice).toFixed(2);
-        oldPriceEl.style.display = 'inline';
-      } else {
-        oldPriceEl.style.display = 'none';
-      }
-
       const badgeEl = document.getElementById('pmBadge');
       if (product.badge) {
         badgeEl.textContent = product.badge;
@@ -2245,9 +2237,16 @@
     function pmRenderPrice() {
       const priceEl = document.getElementById('pmPrice');
       if (!priceEl || !pmCurrentProduct) return;
-      const basePrice = parseFloat(pmCurrentProduct.price) || 0;
+      const offer = window.LovaraOffers?.getState(pmCurrentProduct);
+      const basePrice = offer?.price ?? (parseFloat(pmCurrentProduct.pricePiece ?? pmCurrentProduct.price) || 0);
+      const oldPriceEl = document.getElementById('pmOldPrice');
+      const oldPrice = offer?.active ? offer.originalPrice : (parseFloat(pmCurrentProduct.oldPrice) || 0);
       // Quantity discounts are calculated only after the item enters the cart.
       priceEl.textContent = 'EGP ' + basePrice.toFixed(2);
+      if (oldPriceEl) {
+        oldPriceEl.textContent = oldPrice > basePrice ? 'EGP ' + oldPrice.toFixed(2) : '';
+        oldPriceEl.style.display = oldPrice > basePrice ? 'inline' : 'none';
+      }
     }
     function pmChangeQty(delta) {
       pmQty = Math.max(1, pmQty + delta);
@@ -2263,8 +2262,10 @@
         closeProductModal();
         return;
       }
+      const offer = window.LovaraOffers?.getState(pmCurrentProduct);
       const item = {
         ...pmCurrentProduct,
+        ...(offer?.active ? { price: offer.price } : {}),
         size: pmSelectedSize,
         color: pmQty > 1 ? pmSelectedColors : pmSelectedColor,
         quantity: pmQty,
@@ -2285,8 +2286,10 @@
         showToast('This product is coming soon!');
         return;
       }
+      const offer = window.LovaraOffers?.getState(pmCurrentProduct);
       const item = {
         ...pmCurrentProduct,
+        ...(offer?.active ? { price: offer.price } : {}),
         size: pmSelectedSize,
         color: pmQty > 1 ? pmSelectedColors : pmSelectedColor,
         qty: pmQty,
