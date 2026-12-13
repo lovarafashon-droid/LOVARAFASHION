@@ -392,7 +392,6 @@
     const href = `${location.origin}/store/${encodeURIComponent(activeShop.slug || activeShop.id)}`;
     $('sellerStoreLink').href = href;
     $('sellerStoreLink').textContent = href;
-    window.LovaraStoreQr?.render({ storeId: activeShop.id, storeName: activeShop.storeName });
     $('sellerExpiry').textContent = `تاريخ انتهاء الاشتراك: ${expiresAt.toLocaleDateString('ar-EG')}`;
     renderPlanEntitlements();
     watchSellerOrders();
