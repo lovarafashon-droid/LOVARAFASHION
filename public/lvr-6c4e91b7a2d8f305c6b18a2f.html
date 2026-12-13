@@ -11,6 +11,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
   <script src="/js/firebase-config.js"></script>
+  <link rel="stylesheet" href="/css/theme.css?v=theme-1">
   <style>
     :root{--gold:#c9a87c;--ink:#252321;--paper:#f8f6f3;--muted:#777;--line:#e8e4df;--orange:#ef8b23;--green:#287443;--red:#a94442}
     *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:'Jost','Noto Sans Arabic',sans-serif}
@@ -37,8 +38,17 @@
     .seller-modal-card textarea{width:100%;min-height:110px;resize:vertical;border:1px solid var(--line);border-radius:9px;padding:12px;font:inherit}
     .seller-modal-actions{display:flex;justify-content:flex-start;gap:9px;margin-top:16px;flex-wrap:wrap}
     #orderActionMessage{min-height:22px;margin:0 0 12px;font-size:13px}
+    .store-qr-panel{background:linear-gradient(135deg,#fffdf9,#f7f1e9)}
+    .store-qr-layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:22px;align-items:center}
+    .store-qr-box{width:180px;height:180px;display:grid;place-items:center;padding:8px;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 22px #1111}
+    .store-qr-image{display:block;width:100%;height:100%;object-fit:contain;border-radius:8px}
+    .store-qr-copy h3{margin:0 0 7px;font-size:18px}.store-qr-copy p{margin:0 0 12px;color:var(--muted);line-height:1.8;font-size:13px}
+    .store-qr-link{display:block;direction:ltr;word-break:break-all;color:#906c39;font-size:12px;margin:8px 0 14px}
+    .store-qr-actions{display:flex;gap:8px;flex-wrap:wrap}.store-qr-actions .btn{min-width:125px}.store-qr-error{margin:0;text-align:center;color:#a94442;font-size:11px;line-height:1.6}
+    @media(max-width:650px){.store-qr-layout{grid-template-columns:1fr}.store-qr-box{margin:auto}.store-qr-copy{text-align:center}.store-qr-actions{justify-content:center}}
     @media(max-width:650px){.order-tab{padding:9px 12px}.seller-modal-card{padding:19px}}
   </style>
+  <script src="/js/theme.js?v=theme-1"></script>
 </head>
 <body>
   <header class="top"><a class="brand" href="/">LOVARA</a><a href="/profile">حسابي</a></header>
@@ -54,6 +64,7 @@
         <div class="panel"><h2>مزايا باقتك</h2><p id="sellerPlanDetails" class="muted"></p><p id="sellerProductQuota" class="notice"></p></div>
         <div class="panel" id="storeSettingsPanel"><h2>تخصيص واجهة المتجر</h2><p class="muted" id="storeSettingsPlanHint"></p><form id="storeSettingsForm" class="grid"><div class="field"><label for="storeThemeColor">اللون الأساسي</label><input id="storeThemeColor" type="color" value="#8c7355"></div><div class="field"><label for="storeAnnouncementText">رسالة أعلى المتجر</label><input id="storeAnnouncementText" maxlength="80" placeholder="رسالة قصيرة للزوار"></div><div class="field full premium-setting"><label for="storeHeroTitle">عنوان واجهة المتجر</label><input id="storeHeroTitle" maxlength="80" placeholder="عنوان ترحيبي"></div><div class="field full premium-setting"><label for="storeHeroDescription">وصف واجهة المتجر</label><textarea id="storeHeroDescription" maxlength="240" placeholder="اكتبي وصفًا مختصرًا لمتجرك"></textarea></div><div class="field full"><button class="btn" id="saveStoreSettings" type="submit">حفظ تخصيص الواجهة</button><span id="storeSettingsMessage" class="muted"></span></div></form></div>
         <div class="panel"><div class="section-head"><button id="backFromManage" class="btn ghost" type="button"><i class="fas fa-arrow-right"></i> اختيار صفحة أخرى</button><span class="ok">اشتراك نشط</span></div><div class="head" style="margin:18px 0 0"><div><h2 id="sellerStoreName">متجري</h2><div class="muted">رابط المتجر: <a id="sellerStoreLink" class="url" target="_blank" rel="noopener"></a></div><div id="sellerExpiry" class="muted"></div></div></div><p class="notice">تقدر تضيف وتدير منتجات متجرك فقط. متجرك لا يظهر ضمن الصفحة الرئيسية، والرابط المباشر هو وسيلة الوصول إليه.</p></div>
+        <section class="panel store-qr-panel" id="storeQrPanel"><div class="section-head"><div><h2>QR ثابت للمكان</h2><p class="muted">الرمز مربوط بمعرّف المتجر نفسه، وليس ببيانات أي عميل. استخدمي نفس الرمز عند المدخل أو على الكارت.</p></div><i class="fas fa-qrcode" aria-hidden="true"></i></div><div class="store-qr-layout"><div id="storeQrCode" class="store-qr-box" aria-label="QR ثابت للمكان"></div><div class="store-qr-copy"><h3>رابط المكان ثابت</h3><p>أي عميل يمسح الرمز يفتح صفحة متجرك. لا يتغير الرمز بتغير العميل ولا يمكن نقله لجيم أو متجر آخر لأن الرابط يحمل معرّف المكان.</p><a id="storeQrLink" class="store-qr-link" target="_blank" rel="noopener"></a><div class="store-qr-actions"><button id="downloadStoreQr" class="btn" type="button"><i class="fas fa-download"></i> تنزيل QR</button><button id="copyStoreQrLink" class="btn ghost" type="button"><i class="fas fa-copy"></i> نسخ الرابط</button></div></div></div></section>
         <div class="panel"><h2 id="productFormTitle">إضافة منتج</h2><form id="productForm" class="grid"><div class="field"><label for="productName">اسم المنتج</label><input id="productName" required maxlength="120"></div><div class="field"><label for="productCategory">القسم / النوع</label><input id="productCategory" required maxlength="60" placeholder="مثال: موتوسيكلات"></div><div class="field"><label for="productPrice">السعر الأصلي (جنيه)</label><input id="productPrice" type="number" min="0" step="0.01" required></div><div class="field"><label for="productImage">صورة المنتج <small class="muted">(اختيارية عند التعديل)</small></label><input id="productImage" type="file" accept="image/*"><img id="productPreview" class="preview hidden" alt="معاينة صورة المنتج"></div><div class="field" id="productSalePriceField"><label for="productSalePrice">سعر العرض (باقة 6 أشهر)</label><input id="productSalePrice" type="number" min="0" step="0.01" placeholder="اتركه فارغًا بلا عرض"></div><div class="field" id="productSaleEndsField"><label for="productSaleEnds">ينتهي العرض في — يظهر عدّاد للعميل</label><input id="productSaleEnds" type="datetime-local"></div><div class="field full"><label for="productDescription">وصف المنتج</label><textarea id="productDescription" maxlength="1000"></textarea></div><div class="field full action"><button class="btn" id="saveProduct" type="submit">إضافة المنتج</button><button class="btn ghost hidden" id="cancelProductEdit" type="button">إلغاء التعديل</button><span id="productMessage" class="muted"></span></div></form></div>
         <div class="panel"><h2>منتجات متجري</h2><div id="sellerProducts" class="product-list"><p class="muted">جارٍ التحميل…</p></div></div>
       </section>
@@ -92,6 +103,7 @@
   </main>
   <script src="/js/partner-plans.js?v=partner-plans-3"></script>
   <script src="/js/partner-onboarding.js?v=partner-prompt-2"></script>
+  <script src="/js/store-qr.js?v=store-qr-1"></script>
   <script src="/js/seller.js?v=partner-plans-3"></script>
 </body>
 </html>
