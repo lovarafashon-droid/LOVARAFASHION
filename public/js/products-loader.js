@@ -107,8 +107,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Keep every product returned by Firebase visible on the homepage.
     const catalogRules = window.LovaraCatalogRules;
     const productsToRender = catalogRules
-      ? products.filter(product => catalogRules.isVisibleInMonth(product, catalogRules.monthInCairo(new Date())))
-      : products.filter(product => !['sets', 'lingerie', 'pajamas', 'hijab'].includes(String(product.category || '').toLowerCase()));
+      ? products.filter(product => catalogRules.isVisibleOnStorefront(product))
+      : products.filter(product => !['sets', 'sweatshirt', 'sweatshirts', 'lingerie', 'underwear', 'pajamas', 'pyjamas', 'hijab'].includes(String(product.category || '').trim().toLowerCase()));
 
     productsToRender.sort((a, b) => {
       const aTime = a.createdAt ? (a.createdAt.toMillis ? a.createdAt.toMillis() : a.createdAt) : 0;

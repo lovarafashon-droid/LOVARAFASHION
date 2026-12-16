@@ -80,12 +80,14 @@
     return Number(part && part.value) || value.getUTCMonth() + 1;
   }
 
-  function isVisibleInMonth(product, month) {
-    if (isRemovedProduct(product)) return false;
-    const season = inferSeason(product);
-    if (season === 'year-round') return true;
-    const currentMonth = Number(month) || monthInCairo(new Date());
-    return (MONTH_SEASONS[currentMonth] || []).includes(season);
+  function isVisibleOnStorefront(product) {
+    // Seasonal filtering is disabled; only the explicitly retired categories stay hidden.
+    return !isRemovedProduct(product);
+  }
+
+  // Backward-compatible alias for older pages that still call this helper by month.
+  function isVisibleInMonth(product) {
+    return isVisibleOnStorefront(product);
   }
 
   const api = {
@@ -95,6 +97,7 @@
     isRemovedProduct,
     inferSeason,
     monthInCairo,
+    isVisibleOnStorefront,
     isVisibleInMonth
   };
 

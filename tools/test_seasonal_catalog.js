@@ -3,26 +3,21 @@ const rules = require('../public/js/seasonal-catalog.js');
 
 const product = season => ({ category: 'tops', season });
 
-assert.equal(rules.isVisibleInMonth(product('winter-heavy'), 1), true);
-assert.equal(rules.isVisibleInMonth(product('summer'), 1), false);
-assert.equal(rules.isVisibleInMonth(product('transition'), 2), true);
-assert.equal(rules.isVisibleInMonth(product('summer'), 2), false);
-assert.equal(rules.isVisibleInMonth(product('summer-light'), 3), true);
-assert.equal(rules.isVisibleInMonth(product('winter'), 3), false);
-assert.equal(rules.isVisibleInMonth(product('summer'), 4), true);
-assert.equal(rules.isVisibleInMonth(product('transition'), 4), false);
-assert.equal(rules.isVisibleInMonth(product('transition'), 8), true);
-assert.equal(rules.isVisibleInMonth(product('summer'), 8), true);
-assert.equal(rules.isVisibleInMonth(product('summer-light'), 9), true);
-assert.equal(rules.isVisibleInMonth(product('transition'), 9), true);
-assert.equal(rules.isVisibleInMonth(product('winter'), 10), true);
-assert.equal(rules.isVisibleInMonth(product('summer'), 10), false);
-assert.equal(rules.isVisibleInMonth(product('winter'), 11), true);
-assert.equal(rules.isVisibleInMonth(product('winter-heavy'), 11), false);
-assert.equal(rules.isVisibleInMonth(product('winter-heavy'), 12), true);
+for (let month = 1; month <= 12; month += 1) {
+  for (const season of ['summer', 'summer-light', 'transition', 'winter', 'winter-heavy', 'year-round']) {
+    const item = product(season);
+    assert.equal(rules.isVisibleOnStorefront(item), true, `${season} products should remain visible on the storefront`);
+    assert.equal(rules.isVisibleInMonth(item, month), true, `${season} products should be visible in month ${month}`);
+  }
+}
+
+const bestsellingPants = { category: 'pants', name: 'شروال LOVARA وايد ليج', badge: 'Bestseller' };
+assert.equal(rules.inferSeason(bestsellingPants), 'summer');
+assert.equal(rules.isVisibleOnStorefront(bestsellingPants), true, 'the top-selling pants must remain visible outside summer');
 
 for (const category of ['sets', 'lingerie', 'pajamas', 'hijab']) {
   assert.equal(rules.isRemovedProduct({ category }), true, `${category} should be retired`);
+  assert.equal(rules.isVisibleOnStorefront({ category, season: 'year-round' }), false);
   assert.equal(rules.isVisibleInMonth({ category, season: 'year-round' }, 6), false);
 }
 assert.equal(rules.isRemovedProduct({ category: 'suits' }), false, 'suits must remain');
@@ -32,4 +27,4 @@ assert.equal(rules.inferSeason({ category: 'suits', subcategory: 'long-sleeve' }
 assert.equal(rules.inferSeason({ category: 'accessories' }), 'year-round');
 assert.equal(rules.inferSeason({ category: 'dresses', name: 'فستان صيفي خفيف' }), 'summer-light');
 
-console.log('Seasonal catalog tests passed.');
+console.log('Storefront visibility tests passed.');

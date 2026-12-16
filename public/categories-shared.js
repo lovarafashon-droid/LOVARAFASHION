@@ -990,8 +990,8 @@ const CategoryApp = {
           .map(doc => ({ id: doc.id, ...doc.data() }))
           .filter(product => product.showOnCategory !== false)
           .filter(product => catalogRules
-            ? catalogRules.isVisibleInMonth(product, catalogRules.monthInCairo(new Date()))
-            : !['sets', 'lingerie', 'pajamas', 'hijab'].includes(String(product.category || '').toLowerCase()));
+            ? catalogRules.isVisibleOnStorefront(product)
+            : !['sets', 'sweatshirt', 'sweatshirts', 'lingerie', 'underwear', 'pajamas', 'pyjamas', 'hijab'].includes(String(product.category || '').trim().toLowerCase()));
       } else { this.products = []; }
       this.refreshProductFilterOptions();
       this.setupProductPagination();
