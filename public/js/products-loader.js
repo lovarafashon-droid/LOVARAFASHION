@@ -249,7 +249,7 @@ function initProductCarousel(grid, products) {
   carouselState.products = products;
   carouselState.filteredProducts = products;
   window.allProducts = products;
-  updateAvailableFilterButtons(products);
+  updateAvailableFilterButtons();
 
   grid.innerHTML = '';
   grid.classList.add('carousel-grid');
@@ -399,11 +399,13 @@ function homepageCategoryLabel(category, language) {
   return labels[normalized] || fallback;
 }
 
-function updateAvailableFilterButtons(products) {
-  document.querySelectorAll('.filter-btn').forEach(button => {
-    const category = button.getAttribute('data-filter');
-    const available = category === 'all' || products.some(product => normalizeProductCategory(product.category) === normalizeProductCategory(category));
-    button.hidden = !available;
+function updateAvailableFilterButtons() {
+  // Keep every retained category available even when the seasonal catalog hides
+  // all of its products for the current month. Product filtering remains seasonal.
+  const retainedCategories = new Set(['all', 'dresses', 'tops', 'pants', 'accessories', 'suits', 'winter']);
+  document.querySelectorAll('.homepage-category-tabs .filter-btn').forEach(button => {
+    const category = normalizeProductCategory(button.getAttribute('data-filter'));
+    button.hidden = !retainedCategories.has(category);
   });
 }
 
