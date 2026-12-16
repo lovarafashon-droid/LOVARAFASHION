@@ -25,7 +25,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js" integrity="sha384-nwX2Qpkhc2sv6L0ZPkLefLGguao67toSowvePuQvGF6cG+8MUphGI2uI94Ls3JF7" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js" integrity="sha384-oze9siCpFoiDBZ37lLpZmOMO+je1j5V9da" crossorigin="anonymous"></script>
-  <script src="/js/firebase-config.js"></script><script src="/js/push-notifications.js?v=notifications-2"></script><script src="/js/visitor-tracker.js"></script><script src="/js/user-data-sync.js"></script>
+  <script src="/js/firebase-config.js"></script><script src="/js/seasonal-catalog.js?v=seasonal-catalog-1"></script><script src="/js/push-notifications.js?v=notifications-2"></script><script src="/js/visitor-tracker.js"></script><script src="/js/user-data-sync.js"></script>
 
   <style>
   /* ===== LOVARA ADMIN - FIXED RESPONSIVE CSS (No Overcrowding) ===== */
@@ -176,6 +176,7 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
 .products-list h2 span { color: var(--primary); font-size: 18px; }
 .products-list-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 25px; }
 .products-list-header h2 { margin-bottom: 0; }
+.products-list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn-bulk-price { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: #fff; font: 600 13px 'Jost', sans-serif; cursor: pointer; transition: var(--transition); white-space: nowrap; }
 .btn-bulk-price:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(201,168,124,0.25); }
 .product-item { display: flex; gap: 15px; padding: 15px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; transition: var(--transition); background: var(--card-bg); }
@@ -914,12 +915,20 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
                   <option value="tops" data-i18n="tops">Tops</option>
                   <option value="pants" data-i18n="pants">Pants</option>
                   <option value="accessories" data-i18n="accessories">Accessories</option>
-                  <option value="lingerie" data-i18n="lingerie">Lingerie</option>
-                  <option value="sets" data-i18n="sets">Sets</option>
                   <option value="suits" data-i18n="suits">Suits</option>
-                  <option value="pajamas" data-i18n="pajamas">Pajamas</option>
                   <option value="winter" data-i18n="winter">Winter</option>
-                  <option value="hijab" data-i18n="hijab">Hijab</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label data-i18n="seasonLabel">Season</label>
+                <select id="pSeason">
+                  <option value="auto" data-i18n="seasonAuto">تلقائي حسب القسم</option>
+                  <option value="summer" data-i18n="seasonSummer">صيفي</option>
+                  <option value="summer-light" data-i18n="seasonSummerLight">صيفي خفيف</option>
+                  <option value="transition" data-i18n="seasonTransition">انتقالي</option>
+                  <option value="winter" data-i18n="seasonWinter">شتوي</option>
+                  <option value="winter-heavy" data-i18n="seasonWinterHeavy">شتوي ثقيل</option>
+                  <option value="year-round" data-i18n="seasonYearRound">طوال العام</option>
                 </select>
               </div>
 
@@ -1068,9 +1077,14 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
         <div class="products-list">
           <div class="products-list-header">
             <h2><span data-i18n="products">Products</span> <span id="productCount">(0)</span></h2>
-            <button type="button" class="btn-bulk-price" onclick="ProductManager.bulkIncreasePrices()">
-              <i class="fas fa-tags"></i> <span data-i18n="bulkAdjustPrices">تعديل أسعار الكل</span>
-            </button>
+            <div class="products-list-actions">
+              <button type="button" class="btn-bulk-price" onclick="ProductManager.bulkIncreasePrices()">
+                <i class="fas fa-tags"></i> <span data-i18n="bulkAdjustPrices">تعديل أسعار الكل</span>
+              </button>
+              <button type="button" class="btn-bulk-price" onclick="ProductManager.deleteRemovedCategoryProducts()">
+                <i class="fas fa-trash"></i> <span data-i18n="deleteRetiredCategories">حذف منتجات الأقسام الأربعة المحددة</span>
+              </button>
+            </div>
           </div>
 
           <div class="category-filter">
@@ -1079,11 +1093,7 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
             <button class="filter-pill" data-filter="tops" onclick="ProductManager.setFilter('tops')" data-i18n="tops">Tops</button>
             <button class="filter-pill" data-filter="pants" onclick="ProductManager.setFilter('pants')" data-i18n="pants">Pants</button>
             <button class="filter-pill" data-filter="accessories" onclick="ProductManager.setFilter('accessories')" data-i18n="accessories">Accessories</button>
-            <button class="filter-pill" data-filter="lingerie" onclick="ProductManager.setFilter('lingerie')" data-i18n="lingerie">Lingerie</button>
-            <button class="filter-pill" data-filter="sets" onclick="ProductManager.setFilter('sets')" data-i18n="sets">Sets</button>
             <button class="filter-pill" data-filter="suits" onclick="ProductManager.setFilter('suits')" data-i18n="suits">Suits</button>
-            <button class="filter-pill" data-filter="pajamas" onclick="ProductManager.setFilter('pajamas')" data-i18n="pajamas">Pajamas</button>
-            <button class="filter-pill" data-filter="hijab" onclick="ProductManager.setFilter('hijab')" data-i18n="hijab">Hijab</button>
             <button class="filter-pill" data-filter="winter" onclick="ProductManager.setFilter('winter')" data-i18n="winter">Winter</button>
           </div>
 
@@ -1110,8 +1120,8 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
         logout: "Logout", addNewProduct: "Add New Product", productAdded: "Product added to Firebase!",
         error: "Error", salePrice: "Offer Price (EGP)", offerDays: "Offer duration (days)", productName: "Product Name *", price: "Price (EGP) *", dozenPrice: "Dozen Price (EGP)", dozenPriceHint: "(optional — bras / panties)", oldPrice: "Old Price (EGP)",
         optional: "(optional)", category: "Category *", selectCategory: "Select Category",
-        dresses: "Dresses", tops: "Tops", pants: "Pants", accessories: "Accessories", lingerie: "Lingerie", sets: "Sweatshirts", suits: "Suits", pajamas: "Pajamas", winter: "Winter",
-        hijab: "Hijab",
+        dresses: "Dresses", tops: "Tops", pants: "Pants", accessories: "Accessories", suits: "Suits", winter: "Winter",
+        seasonLabel: "Season", seasonAuto: "Automatic", seasonSummer: "Summer", seasonSummerLight: "Light summer", seasonTransition: "Transitional", seasonWinter: "Winter", seasonWinterHeavy: "Heavy winter", seasonYearRound: "Year-round",
         subcategory: "Subcategory", selectSubcategory: "Select Subcategory",
         subcatBags: "Bags", subcatCosmetics: "Cosmetics", subcatPersonalCare: "Personal Care",
         subcatShoes: "Shoes", subcatJewelry: "Jewelry",
@@ -1129,7 +1139,7 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
         bestsellerBadge: "Bestseller", limitedBadge: "Limited",
         comingSoonBadge: "Coming Soon", description: "Description", addProduct: "Add Product",
         products: "Products", all: "All", loading: "Loading products...", noProducts: "No products found.", bulkAdjustPrices: "Adjust all prices",
-        deleteConfirm: "Delete this product?", firebaseNotLoaded: "Firebase not loaded. Check your config.",
+        deleteConfirm: "Delete this product?", deleteRetiredCategories: "Delete products in the four removed categories", firebaseNotLoaded: "Firebase not loaded. Check your config.",
         enterEmailPass: "Please enter email and password", selectImage: "Please select an image file (JPG, PNG, WebP)",
         imageSize: "Image size should be less than 5MB", failedAdd: "Failed to add product: ",
         failedDelete: "Failed to delete: ", errorLoading: "Error loading products",
@@ -1156,8 +1166,8 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
         logout: "تسجيل الخروج", addNewProduct: "إضافة منتج جديد", productAdded: "تم إضافة المنتج إلى Firebase!",
         error: "خطأ", salePrice: "سعر العرض (ج.م)", offerDays: "مدة العرض بالأيام", productName: "اسم المنتج *", price: "السعر (ج.م) *", dozenPrice: "سعر الدستة (ج.م)", dozenPriceHint: "(اختياري — البرالات والاندرات)", oldPrice: "السعر القديم (ج.م)",
         optional: "(اختياري)", category: "الفئة *", selectCategory: "اختر الفئة",
-        dresses: "فساتين", tops: "توبات", pants: "بناطيل", accessories: "إكسسوارات", lingerie: "ملابس داخلية", sets: "سويت شرت", suits: "سوتات", pajamas: "بيجامات",
-        hijab: "محجبات",
+        dresses: "فساتين", tops: "توبات", pants: "بناطيل", accessories: "إكسسوارات", suits: "سوتات",
+        seasonLabel: "الموسم", seasonAuto: "تلقائي حسب القسم", seasonSummer: "صيفي", seasonSummerLight: "صيفي خفيف", seasonTransition: "انتقالي", seasonWinter: "شتوي", seasonWinterHeavy: "شتوي ثقيل", seasonYearRound: "طوال العام",
         subcategory: "القسم الفرعي", selectSubcategory: "اختار القسم الفرعي",
         subcatBags: "شنط", subcatCosmetics: "مستحضرات تجميل", subcatPersonalCare: "عناية شخصية",
         subcatShoes: "كوتشيات", subcatJewelry: "مجوهرات",
@@ -1175,7 +1185,7 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
         bestsellerBadge: "الأكثر مبيعاً", limitedBadge: "محدود",
         comingSoonBadge: "سوف يتوفر قريباً", description: "الوصف", addProduct: "إضافة المنتج",
         products: "المنتجات", all: "الكل", loading: "جاري تحميل المنتجات...", noProducts: "لا توجد منتجات.", bulkAdjustPrices: "تعديل أسعار الكل",
-        deleteConfirm: "حذف هذا المنتج؟", firebaseNotLoaded: "لم يتم تحميل قاعدة البيانات. تحقق من الإعدادات.",
+        deleteConfirm: "حذف هذا المنتج؟", deleteRetiredCategories: "حذف منتجات الأقسام الأربعة المحددة", firebaseNotLoaded: "لم يتم تحميل قاعدة البيانات. تحقق من الإعدادات.",
         enterEmailPass: "الرجاء إدخال البريد وكلمة المرور", selectImage: "الرجاء اختيار ملف صورة (JPG, PNG, WebP)",
         imageSize: "حجم الصورة يجب أن يكون أقل من 5 ميجا", failedAdd: "فشل في إضافة المنتج: ",
         failedDelete: "فشل في الحذف: ", errorLoading: "خطأ في تحميل المنتجات",
@@ -1934,7 +1944,7 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
             this.renderProducts();
             return;
           }
-          this.products = loadedProducts;
+          this.products = loadedProducts.filter(product => !window.LovaraCatalogRules?.isRemovedProduct(product));
 
           // Sort in JavaScript instead of Firestore query
           this.products.sort((a, b) => b._createdAt - a._createdAt);
@@ -1970,6 +1980,11 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
         const t = translations[AppSettings.currentLang];
         const editId = document.getElementById('editProductId').value;
         const isEdit = editId !== '';
+        const selectedCategory = document.getElementById('pCategory').value;
+        if (window.LovaraCatalogRules?.isRemovedCategory(selectedCategory)) {
+          AdminApp.showError(AppSettings.currentLang === 'ar' ? 'هذا القسم لم يعد متاحًا.' : 'This category is no longer available.');
+          return false;
+        }
         btn.innerHTML = '<span class="loading"></span> ' + (isEdit ? (t.updateProduct || 'Updating...') : 'Adding...');
         btn.disabled = true;
 
@@ -2002,6 +2017,7 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
           saleEndsAt: document.getElementById('pSalePrice').value && document.getElementById('pOfferDays').value ? Date.now() + (parseInt(document.getElementById('pOfferDays').value, 10) * 86400000) : null,
           supplier: document.getElementById('pSupplier').value.trim() || '',
           category: document.getElementById('pCategory').value,
+          season: document.getElementById('pSeason')?.value || 'auto',
           subcategory: document.getElementById('pSubcategory') ? document.getElementById('pSubcategory').value : '',
           sizes: sizes,
           colors: colors,
@@ -2081,6 +2097,7 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
             document.getElementById('productForm').reset();
             document.getElementById('pCost').value = '';
             document.getElementById('pStock').value = '1';
+            if (document.getElementById('pSeason')) document.getElementById('pSeason').value = 'auto';
             document.querySelectorAll('.badge-option').forEach(o => o.classList.remove('selected'));
             document.querySelector('.badge-option[data-badge=""]').classList.add('selected');
             document.getElementById('pBadge').value = '';
@@ -2108,6 +2125,40 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
           this.loadProducts();
         } catch (error) {
           AdminApp.showError(t.failedDelete + error.message);
+        }
+      },
+
+      // Remove only the four categories explicitly retired by the store owner.
+      async deleteRemovedCategoryProducts() {
+        const isArabic = AppSettings.currentLang === 'ar';
+        try {
+          const snapshot = await withAdminTimeout(
+            AdminApp.db.collection('products').get(),
+            30000,
+            isArabic ? 'انتهت مهلة فحص المنتجات.' : 'Timed out while checking products.'
+          );
+          const targets = snapshot.docs.filter(doc => window.LovaraCatalogRules?.isRemovedProduct(doc.data()));
+          if (!targets.length) {
+            alert(isArabic ? 'لا توجد منتجات في الأقسام الأربعة المحددة.' : 'No products remain in the four selected categories.');
+            return;
+          }
+          const categories = isArabic
+            ? 'سويت شرت، ملابس داخلية، بيجامات، محجبات'
+            : 'Sweatshirts, lingerie, pajamas, hijab';
+          const message = isArabic
+            ? `سيتم حذف ${targets.length} منتج نهائيًا من الأقسام التالية فقط: ${categories}. هل تريد المتابعة؟`
+            : `Permanently delete ${targets.length} products from only these categories: ${categories}?`;
+          if (!confirm(message)) return;
+          for (let i = 0; i < targets.length; i += 450) {
+            const batch = AdminApp.db.batch();
+            targets.slice(i, i + 450).forEach(doc => batch.delete(doc.ref));
+            await withAdminTimeout(batch.commit(), 30000, isArabic ? 'انتهت مهلة حذف المنتجات.' : 'Product deletion timed out.');
+          }
+          alert(isArabic ? `تم حذف ${targets.length} منتج من الأقسام الأربعة المحددة.` : `Deleted ${targets.length} products from the four selected categories.`);
+          await this.loadProducts({ silent: true });
+        } catch (error) {
+          console.error('Retired category cleanup failed:', error);
+          AdminApp.showError((isArabic ? 'فشل حذف منتجات الأقسام المحددة: ' : 'Failed to delete retired-category products: ') + error.message);
         }
       },
 
@@ -2207,14 +2258,13 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
         const container = document.getElementById('productsContainer');
         const filtered = this.currentFilter === 'all'
           ? this.products
-          : this.products.filter(p => p.category === this.currentFilter);
+          : this.products.filter(p => p.category === this.currentFilter && !window.LovaraCatalogRules?.isRemovedProduct(p));
         const t = translations[AppSettings.currentLang];
 
         // Translation maps for stored English values
         const catMap = {
           'dresses': t.dresses, 'tops': t.tops, 'pants': t.pants,
-          'accessories': t.accessories, 'lingerie': t.lingerie, 'sets': t.sets,
-          'suits': t.suits, 'pajamas': t.pajamas, 'hijab': t.hijab, 'winter': t.winter
+          'accessories': t.accessories, 'suits': t.suits, 'winter': t.winter
         };
         const badgeMap = {
           'New': t.newBadge, 'Sale': t.saleBadge, 'Bestseller': t.bestsellerBadge,
@@ -2241,6 +2291,8 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
           const colorsHtml = p.colors && p.colors.length > 0 ? p.colors.map(c => `<span class="meta-tag">${c}</span>`).join('') : '';
           const subcatLabel = p.subcategory ? (subcatMap[p.subcategory] || p.subcategory) : '';
           const subcatHtml = subcatLabel ? `<span class="meta-tag" style="background:var(--primary);color:#fff;">${subcatLabel}</span>` : '';
+          const seasonName = { summer: t.seasonSummer, 'summer-light': t.seasonSummerLight, transition: t.seasonTransition, winter: t.seasonWinter, 'winter-heavy': t.seasonWinterHeavy, 'year-round': t.seasonYearRound }[window.LovaraCatalogRules?.inferSeason(p)] || '';
+          const seasonHtml = seasonName ? `<span class="meta-tag">${seasonName}</span>` : '';
           const badgeLabel = p.badge ? (badgeMap[p.badge] || p.badge) : '';
           const comingSoonHtml = p.comingSoon || p.badge === 'Coming Soon' ? `<span class="meta-tag" style="background:#ff9800;color:#fff;border-color:#ff9800;"><i class="fas fa-clock" style="margin-right:4px;font-size:9px;"></i>${t.comingSoonBadge || 'Coming Soon'}</span>` : '';
           const supplierHtml = p.supplier ? `<span class="meta-tag" style="background:#e3f2fd;color:#1565c0;border-color:#90caf9;"><i class="fas fa-industry" style="margin-right:4px;font-size:9px;"></i>${p.supplier}</span>` : '';
@@ -2264,7 +2316,7 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
             <div class="product-item-info">
               <h4>${p.name}</h4>
               <p>${catLabel}${badgeLabel ? ' &bull; ' + badgeLabel : ''}${p.showOnHome ? ' &bull; 🏠' : ''}${p.showOnCategory ? ' &bull; 📁' : ''}</p>
-              <div class="product-meta">${subcatHtml}${sizesHtml}${colorsHtml}${supplierHtml}${comingSoonHtml}${offerHtml}</div>
+              <div class="product-meta">${subcatHtml}${seasonHtml}${sizesHtml}${colorsHtml}${supplierHtml}${comingSoonHtml}${offerHtml}</div>
               <div class="product-profit-info">
                 <span class="cost-tag"><i class="fas fa-industry"></i> ${costLabel}: ${cost.toFixed(2)} جنيه مصري</span>
                 ${profitHtml}
@@ -2304,6 +2356,8 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
         document.getElementById('pCost').value = product.cost !== undefined && product.cost !== null ? product.cost : '';
         document.getElementById('pStock').value = product.stock !== undefined && product.stock !== null ? product.stock : 1;
         document.getElementById('pCategory').value = product.category || '';
+        const seasonField = document.getElementById('pSeason');
+        if (seasonField) seasonField.value = product.season || 'auto';
         document.getElementById('pDesc').value = product.description || '';
         document.getElementById('pSupplier').value = product.supplier || '';
         document.getElementById('pBadge').value = product.badge || '';
@@ -2342,7 +2396,7 @@ input, select, textarea, button { font-family: inherit; -webkit-appearance: none
               if (cb) cb.checked = true;
             });
           }
-        } else if (['dresses','tops','pants','sets','winter','hijab','lingerie'].includes(category)) {
+        } else if (['dresses','tops','pants','winter'].includes(category)) {
           if (product.sizes && Array.isArray(product.sizes)) {
             product.sizes.forEach(s => {
               const cb = document.querySelector('#sizeSelector input[name="size"][value="' + s + '"]');

@@ -58,7 +58,7 @@ async function fetchProductsViaRest(limit = 0) {
   const structuredQuery = {
     from: [{ collectionId: 'products' }],
     select: { fields: [
-      'showOnHome', 'name', 'nameEn', 'englishName', 'titleEn', 'names', 'price', 'pricePiece', 'salePrice', 'saleStartedAt', 'saleEndsAt', 'offerDurationDays', 'oldPrice', 'category', 'badge',
+      'showOnHome', 'name', 'nameEn', 'englishName', 'titleEn', 'names', 'price', 'pricePiece', 'salePrice', 'saleStartedAt', 'saleEndsAt', 'offerDurationDays', 'oldPrice', 'category', 'season', 'subcategory', 'badge',
       'sizes', 'colors', 'comingSoon', 'imageUrl', 'image', 'imageURL',
       'photo', 'img', 'thumbnail', 'images', 'createdAt'
     ].map(fieldPath => ({ fieldPath })) }
@@ -105,7 +105,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     // Fetch the full catalog once so products do not appear in two delayed batches.
     const products = await fetchProductsViaRest();
     // Keep every product returned by Firebase visible on the homepage.
-    const productsToRender = products;
+    const catalogRules = window.LovaraCatalogRules;
+    const productsToRender = catalogRules
+      ? products.filter(product => catalogRules.isVisibleInMonth(product, catalogRules.monthInCairo(new Date())))
+      : products.filter(product => !['sets', 'lingerie', 'pajamas', 'hijab'].includes(String(product.category || '').toLowerCase()));
 
     productsToRender.sort((a, b) => {
       const aTime = a.createdAt ? (a.createdAt.toMillis ? a.createdAt.toMillis() : a.createdAt) : 0;

@@ -3,6 +3,26 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/sets",
+      "destination": "/#categories",
+      "permanent": true
+    },
+    {
+      "source": "/lingerie",
+      "destination": "/#categories",
+      "permanent": true
+    },
+    {
+      "source": "/pajamas",
+      "destination": "/#categories",
+      "permanent": true
+    },
+    {
+      "source": "/hijab",
+      "destination": "/#categories",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "lovarafashion.vercel.app" }],
       "destination": "https://lovarafashion.com/:path*",

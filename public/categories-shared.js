@@ -985,9 +985,13 @@ const CategoryApp = {
         // blocked by downloading an unnecessarily large collection snapshot.
         query = query.limit(40);
         const snapshot = await query.get();
+        const catalogRules = window.LovaraCatalogRules;
         this.products = snapshot.docs
           .map(doc => ({ id: doc.id, ...doc.data() }))
-          .filter(product => product.showOnCategory !== false);
+          .filter(product => product.showOnCategory !== false)
+          .filter(product => catalogRules
+            ? catalogRules.isVisibleInMonth(product, catalogRules.monthInCairo(new Date()))
+            : !['sets', 'lingerie', 'pajamas', 'hijab'].includes(String(product.category || '').toLowerCase()));
       } else { this.products = []; }
       this.refreshProductFilterOptions();
       this.setupProductPagination();
