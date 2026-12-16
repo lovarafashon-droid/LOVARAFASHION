@@ -1057,7 +1057,7 @@ const CategoryApp = {
       tabs.id = 'categorySubcategoryTabs';
       tabs.className = 'subcategory-tabs';
       const labelsByCategory = {
-        winter: [['all', this.currentLang === 'ar' ? 'الكل' : 'All'], ['jackets', this.translations[this.currentLang].subcatJackets], ['sweaters', this.translations[this.currentLang].subcatSweaters], ['hoodies', this.translations[this.currentLang].subcatHoodies], ['knitwear', this.translations[this.currentLang].subcatKnitwear]],
+        winter: [['all', this.currentLang === 'ar' ? 'الكل' : 'All'], ['jackets', this.translations[this.currentLang].subcatJackets], ['hoodies', this.translations[this.currentLang].subcatHoodies]],
         tops: [['all', this.translations[this.currentLang].subcatAll], ['half-sleeve', this.translations[this.currentLang].subcatHalfSleeve], ['sleeveless', this.translations[this.currentLang].subcatSleeveless], ['long-sleeve', this.translations[this.currentLang].subcatLongSleeve]],
         suits: [['all', this.translations[this.currentLang].subcatAll], ['half-sleeve', this.translations[this.currentLang].subcatHalfSleeve], ['sleeveless', this.translations[this.currentLang].subcatSleeveless], ['long-sleeve', this.translations[this.currentLang].subcatLongSleeve]],
         sets: [['all', this.translations[this.currentLang].subcatAll], ['half-sleeve', this.translations[this.currentLang].subcatHalfSleeve], ['long-sleeve', this.translations[this.currentLang].subcatLongSleeve]],
@@ -1092,9 +1092,12 @@ const CategoryApp = {
     const min = parseFloat(document.getElementById('filterMinPrice')?.value);
     const max = parseFloat(document.getElementById('filterMaxPrice')?.value);
     const size = document.getElementById('filterSize')?.value || '';
+    const pageCategory = document.body.getAttribute('data-category');
     return this.products.filter(product => {
       const price = window.LovaraOffers ? window.LovaraOffers.getState(product).price : (parseFloat(product?.price) || 0);
-      const matchesSubcategory = this.activeSubcategory === 'all' || product.subcategory === this.activeSubcategory;
+      const subcategory = String(product?.subcategory || '').trim().toLowerCase();
+      const hiddenWinterSubcategory = pageCategory === 'winter' && ['sweaters', 'knitwear'].includes(subcategory);
+      const matchesSubcategory = !hiddenWinterSubcategory && (this.activeSubcategory === 'all' || product.subcategory === this.activeSubcategory);
       const matchesPrice = (!Number.isFinite(min) || price >= min) && (!Number.isFinite(max) || price <= max);
       const matchesSize = !size || (Array.isArray(product?.sizes) && product.sizes.includes(size));
       return matchesSubcategory && matchesPrice && matchesSize;
