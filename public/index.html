@@ -412,7 +412,7 @@
       <nav class="nav-links" id="navLinks">
         <a href="#home" class="nav-link active" data-i18n="navHome">Home</a>
         <a href="#shop" class="nav-link" data-i18n="navShop">Shop</a>
-        <a href="#shop" class="nav-link" data-i18n="navCategories">Categories</a>
+        <a href="#categories" class="nav-link" data-i18n="navCategories">Categories</a>
         <a href="#about" class="nav-link" data-i18n="navAbout">About</a>
         <a href="#contact" class="nav-link" data-i18n="navContact">Contact</a>
       </nav>
@@ -576,6 +576,37 @@
     </div>
   </section>
 
+  <!-- ===================== SHOP ===================== -->
+  <section class="shop" id="shop">
+    <div class="container">
+      <div class="section-header">
+        <p class="section-eyebrow" data-i18n="shopEyebrow">Our Collection</p>
+        <h2 class="section-title" data-i18n="shopTitle">New Arrivals</h2>
+      </div>
+      <div class="homepage-category-tabs" aria-label="Product sections">
+        <button type="button" class="filter-btn active" data-filter="all">الكل / All</button>
+        <button type="button" class="filter-btn" data-filter="dresses">فساتين / Dresses</button>
+        <button type="button" class="filter-btn" data-filter="tops">توبات / Tops</button>
+        <button type="button" class="filter-btn" data-filter="pants">بناطيل / Pants</button>
+        <button type="button" class="filter-btn" data-filter="accessories">إكسسوارات / Accessories</button>
+        <button type="button" class="filter-btn" data-filter="suits">سوتات / Suits</button>
+        <button type="button" class="filter-btn" data-filter="winter">شتوي / Winter</button>
+      </div>
+
+      <div class="products-grid" id="productsGrid">
+        <div class="products-loading" id="productsLoading">
+          <i class="fas fa-spinner fa-spin"></i>
+          <p data-i18n="loadingProducts">Loading products...</p>
+        </div>
+        <div class="empty-state" id="emptyState" style="display: none;">
+          <div class="empty-icon"><i class="fas fa-bag-shopping"></i></div>
+          <h3 data-i18n="emptyTitle">Products Coming Soon</h3>
+          <p data-i18n="emptyDesc">We're adding beautiful new items.<br>Check back shortly!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===================== CATEGORIES ===================== -->
   <section class="categories" id="categories">
     <div class="container">
@@ -679,37 +710,6 @@
         </div>
 
 
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== SHOP ===================== -->
-  <section class="shop" id="shop">
-    <div class="container">
-      <div class="section-header">
-        <p class="section-eyebrow" data-i18n="shopEyebrow">Our Collection</p>
-        <h2 class="section-title" data-i18n="shopTitle">New Arrivals</h2>
-      </div>
-      <div class="homepage-category-tabs" aria-label="Product sections">
-        <button type="button" class="filter-btn active" data-filter="all">الكل / All</button>
-        <button type="button" class="filter-btn" data-filter="dresses">فساتين / Dresses</button>
-        <button type="button" class="filter-btn" data-filter="tops">توبات / Tops</button>
-        <button type="button" class="filter-btn" data-filter="pants">بناطيل / Pants</button>
-        <button type="button" class="filter-btn" data-filter="accessories">إكسسوارات / Accessories</button>
-        <button type="button" class="filter-btn" data-filter="suits">سوتات / Suits</button>
-        <button type="button" class="filter-btn" data-filter="winter">شتوي / Winter</button>
-      </div>
-
-      <div class="products-grid" id="productsGrid">
-        <div class="products-loading" id="productsLoading">
-          <i class="fas fa-spinner fa-spin"></i>
-          <p data-i18n="loadingProducts">Loading products...</p>
-        </div>
-        <div class="empty-state" id="emptyState" style="display: none;">
-          <div class="empty-icon"><i class="fas fa-bag-shopping"></i></div>
-          <h3 data-i18n="emptyTitle">Products Coming Soon</h3>
-          <p data-i18n="emptyDesc">We're adding beautiful new items.<br>Check back shortly!</p>
-        </div>
       </div>
     </div>
   </section>

@@ -390,6 +390,15 @@ function normalizeProductCategory(category) {
   return String(category || '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
 }
 
+function homepageCategoryLabel(category, language) {
+  const labels = language === 'ar'
+    ? { dresses: 'فساتين', tops: 'توبات', pants: 'بناطيل', accessories: 'إكسسوارات', suits: 'سوتات', winter: 'الشتوي' }
+    : { dresses: 'Dresses', tops: 'Tops', pants: 'Pants', accessories: 'Accessories', suits: 'Suits', winter: 'Winter' };
+  const normalized = normalizeProductCategory(category);
+  const fallback = String(category || '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+  return labels[normalized] || fallback;
+}
+
 function updateAvailableFilterButtons(products) {
   document.querySelectorAll('.filter-btn').forEach(button => {
     const category = button.getAttribute('data-filter');
@@ -450,6 +459,9 @@ function createProductCard(id, product) {
   const lang = (typeof i18n !== 'undefined' && i18n.currentLang) ? i18n.currentLang : (localStorage.getItem('lovara_lang') || 'en');
   const badgeText = badgeTranslations[lang]?.[product.badge] || product.badge;
   const badgeHtml = product.badge ? `<div class="product-badge">${badgeText}</div>` : '';
+  const categoryHtml = product.category
+    ? `<div class="product-cat homepage-product-category">${homepageCategoryLabel(product.category, lang)}</div>`
+    : '';
   const displayOldPrice = offer.active ? offer.originalPrice : oldPrice;
   const oldPriceHtml = displayOldPrice > price ? `<span class="old-price">EGP ${displayOldPrice.toFixed(2)}</span>` : '';
   const offerHtml = offer.active ? `<div class="offer-countdown" data-offer-countdown="${offer.endsAt}" data-offer-label="${lang === 'ar' ? 'العرض ينتهي خلال' : 'Offer ends in'}" data-expired-label="${lang === 'ar' ? 'انتهى العرض' : 'Offer ended'}"></div>` : '';
@@ -484,6 +496,7 @@ function createProductCard(id, product) {
       </button>
     </div>
     <div class="product-info">
+      ${categoryHtml}
       <h4 class="product-name">${safeName}</h4>
       <p class="product-price">EGP ${price.toFixed(2)} ${oldPriceHtml}</p>${offerHtml}
       ${sizesHtml}
