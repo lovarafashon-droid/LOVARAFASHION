@@ -14,6 +14,23 @@
     .report-panel{margin:0 34px 34px;border:1px solid var(--line);border-radius:15px;padding:18px}.report-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.report-head h2{font:500 26px 'Cormorant Garamond';margin:0}.report-filter{border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;background:#fff}.report-table th,.report-table td{white-space:nowrap}.profit{color:var(--green);font-weight:600}.loss{color:#b42318;font-weight:600}@media(max-width:820px){.report-panel{margin:0 20px 24px}.report-head{align-items:stretch;flex-direction:column}}
     .employee-work{margin:0 34px 34px;border:1px solid var(--line);border-radius:15px;padding:18px}.employee-work-card{border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:14px}.employee-work-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.employee-work-head h3{margin:0}.employee-order-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}.employee-order-table th,.employee-order-table td{padding:8px;border-bottom:1px solid var(--line);text-align:start}.edit-employee{border:1px solid #b3d4f5;background:#eef7ff;color:#1769aa;border-radius:7px;padding:6px 9px;cursor:pointer}.remove-employee{border:1px solid #ef9a9a;background:#fff0f0;color:#b42318;border-radius:7px;padding:6px 9px;cursor:pointer}.print-work{border:1px solid #ce93d8;background:#f3e5f5;color:#7b1fa2;border-radius:7px;padding:7px 11px;cursor:pointer;font:inherit}@media(max-width:820px){.employee-work{margin:0 20px 24px}.employee-work-head{align-items:stretch;flex-direction:column}}
   </style>
+
+  <!-- Meta Pixel Code -->
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', '1609463440574340');
+    fbq('track', 'PageView');
+  </script>
+  <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=1609463440574340&ev=PageView&noscript=1"
+    alt="" /></noscript>
+  <!-- End Meta Pixel Code -->
 </head>
 <body>
   <div id="login" class="login"><h1>LOVARA</h1><p>Other Dashboard — Admin access only</p><input id="email" type="email" placeholder="Admin email"><input id="password" type="password" placeholder="Password"><button onclick="OtherPage.login()">Sign in</button><p id="loginError" class="error"></p></div>
