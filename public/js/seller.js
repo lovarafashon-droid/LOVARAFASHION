@@ -38,7 +38,7 @@
       $('storeSettingsPanel')?.classList.add('hidden');
       return;
     }
-    $('sellerPlanDetails').textContent = `${plan.name} · ${plan.durationMonths || plan.durationDays} ${plan.durationMonths ? (plan.durationMonths === 1 ? 'شهر' : 'أشهر') : 'أيام'} · حتى ${plan.productLimit} منتجًا`;
+    $('sellerPlanDetails').textContent = `${plan.name} · ${plan.durationMonths || plan.durationDays} ${plan.durationMonths ? (plan.durationMonths === 1 ? 'شهر' : 'أشهر') : 'أيام'} · حتى ${plan.productLimit} منتجًا · ${plan.imageLimit || 1} صور للمنتج · ${plan.offerLimit || 0} عروض`;
     $('productSalePriceField')?.classList.toggle('hidden', !plan.discounts);
     $('productSaleEndsField')?.classList.toggle('hidden', !plan.discounts);
     $('storeSettingsPanel')?.classList.toggle('hidden', !plan.storeBranding && !plan.advancedStorefront);
@@ -59,6 +59,8 @@
     $('storeContactButtonText').value = activeShop.contactButtonText || '';
     $('storeAddCartButtonText').value = activeShop.addCartButtonText || '';
     $('storeBuyButtonText').value = activeShop.buyButtonText || '';
+    $('productImageHint').textContent = `يمكنك إضافة حتى ${plan.imageLimit || 1} صور لهذا المنتج.`;
+    $('productOffersHint').textContent = plan.offerLimit ? `متاح حتى ${plan.offerLimit} عروض: عدد القطع وقيمة الخصم.` : 'عروض الكمية تبدأ من الباقة الشهرية.';
     renderProductQuota(sellerProductCount);
   }
   function renderProductQuota(count) {
@@ -468,7 +470,13 @@
     $('productSalePrice').value = canDiscount && Number(product.salePrice || 0) > 0 ? Number(product.salePrice) : '';
     const endsAt = canDiscount ? Number(product.saleEndsAt) || 0 : 0;
     $('productSaleEnds').value = endsAt ? new Date(endsAt - new Date(endsAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
-    if (product.imageUrl) { $('productPreview').src = product.imageUrl; $('productPreview').classList.remove('hidden'); }
+    const existingImages = Array.isArray(product.imageUrls) && product.imageUrls.length ? product.imageUrls : (product.imageUrl ? [product.imageUrl] : []);
+    if (existingImages[0]) { $('productPreview').src = existingImages[0]; $('productPreview').classList.remove('hidden'); }
+    $('productFeatured').checked = product.featured === true;
+    const offers = Array.isArray(product.offers) ? product.offers : [];
+    $('productOffersEnabled').checked = offers.length > 0;
+    offers.slice(0, 3).forEach((offer, index) => { $('offer' + (index + 1) + 'Quantity').value = offer.quantity || ''; $('offer' + (index + 1) + 'Discount').value = offer.discountAmount || ''; });
+    $('productOffersFields').classList.toggle('hidden', !offers.length);
     $('productFormTitle').textContent = `تعديل المنتج: ${product.name || ''}`;
     $('saveProduct').textContent = 'حفظ التعديلات';
     renderProductQuota(sellerProductCount);
@@ -481,6 +489,9 @@
     editingProduct = null;
     $('productForm').reset();
     $('productPreview').classList.add('hidden');
+    $('productOffersFields').classList.add('hidden');
+    $('productFeatured').checked = false;
+    $('productOffersEnabled').checked = false;
     $('productFormTitle').textContent = 'إضافة منتج';
     $('saveProduct').textContent = 'إضافة المنتج';
     renderProductQuota(sellerProductCount);
@@ -492,18 +503,22 @@
     event.preventDefault();
     const button = $('saveProduct');
     const note = $('productMessage');
-    const file = $('productImage').files?.[0];
-    if (!file && !editingProduct) return toast(note, 'اختاري صورة للمنتج.', true);
+    const files = [...($('productImage').files || [])];
+    if (!files.length && !editingProduct) return toast(note, 'اختاري صورة للمنتج.', true);
     const price = Number($('productPrice').value);
     const saleValue = $('productSalePrice').value.trim();
     const salePrice = saleValue ? Number(saleValue) : 0;
     const saleEndInput = $('productSaleEnds').value;
     const saleEndsAt = saleEndInput ? new Date(saleEndInput).getTime() : 0;
     const plan = activePlan();
+    if (files.length > Number(plan?.imageLimit || 1)) return toast(note, `هذه الباقة تسمح بحد أقصى ${plan.imageLimit} صور للمنتج.`, true);
     if (!editingProductId && plan && sellerProductCount >= plan.productLimit) {
       return toast(note, `وصلتِ إلى حد باقتك وهو ${plan.productLimit} منتجًا. احذفي منتجًا أو غيّري الباقة.`, true);
     }
-    if (saleValue && !plan?.discounts) return toast(note, 'إضافة الخصومات والعداد متاحة في باقة 6 أشهر فقط.', true);
+    const offers = $('productOffersEnabled').checked ? [1, 2, 3].map(index => ({ quantity: Number($('offer' + index + 'Quantity').value), discountAmount: Number($('offer' + index + 'Discount').value) })).filter(offer => Number.isFinite(offer.quantity) && offer.quantity >= 2 && Number.isFinite(offer.discountAmount) && offer.discountAmount > 0) : [];
+    if (offers.length > Number(plan?.offerLimit || 0)) return toast(note, `هذه الباقة تسمح بحد أقصى ${plan?.offerLimit || 0} عروض.`, true);
+    if (offers.length && !plan?.discounts) return toast(note, 'عروض الكمية متاحة بداية من الباقة الشهرية.', true);
+    if (new Set(offers.map(offer => offer.quantity)).size !== offers.length) return toast(note, 'استخدمي عدد قطع مختلفًا لكل عرض.', true);
     if (saleValue && (!Number.isFinite(salePrice) || salePrice <= 0 || salePrice >= price || !Number.isFinite(saleEndsAt) || saleEndsAt <= Date.now())) {
       return toast(note, 'سعر العرض يجب أن يكون أقل من السعر الأصلي، مع تحديد موعد انتهاء في المستقبل.', true);
     }
@@ -511,9 +526,9 @@
     button.disabled = true;
     button.textContent = 'جارٍ الحفظ…';
     try {
-      const imageUrl = file
-        ? await window.LovaraPartnerOnboarding.uploadImage(file, 'store-product', activeShop.id)
-        : String(editingProduct?.imageUrl || '');
+      const imageUrls = files.length
+        ? await Promise.all(files.map(file => window.LovaraPartnerOnboarding.uploadImage(file, 'store-product', activeShop.id)))
+        : (Array.isArray(editingProduct?.imageUrls) && editingProduct.imageUrls.length ? editingProduct.imageUrls : [String(editingProduct?.imageUrl || '')]);
       const data = {
         name: $('productName').value.trim(),
         category: $('productCategory').value.trim(),
@@ -521,7 +536,10 @@
         salePrice,
         saleEndsAt: salePrice ? saleEndsAt : 0,
         description: $('productDescription').value.trim(),
-        imageUrl
+        imageUrl: imageUrls[0],
+        imageUrls,
+        offers,
+        featured: $('productFeatured').checked
       };
       const wasEditing = !!editingProductId;
       const result = await partnerProductAction(wasEditing ? 'update' : 'create', {
@@ -530,6 +548,9 @@
       activeShop.productCount = result.productCount;
       $('productForm').reset();
       $('productPreview').classList.add('hidden');
+      $('productOffersFields').classList.add('hidden');
+      $('productFeatured').checked = false;
+      $('productOffersEnabled').checked = false;
       editingProductId = null;
       editingProduct = null;
       $('productFormTitle').textContent = 'إضافة منتج';
@@ -582,6 +603,9 @@
   $('backFromManage')?.addEventListener('click', openSellerHome);
   $('backFromOrders')?.addEventListener('click', openSellerHome);
   $('applicationForm')?.addEventListener('submit', submitApplication);
+  $('productOffersEnabled')?.addEventListener('change', event => $('productOffersFields')?.classList.toggle('hidden', !event.target.checked));
+  $('productImage')?.addEventListener('change', event => { const file = event.target.files?.[0]; if (file && $('productPreview')) { $('productPreview').src = URL.createObjectURL(file); $('productPreview').classList.remove('hidden'); } });
+
   $('productForm')?.addEventListener('submit', saveProduct);
   $('storeSettingsForm')?.addEventListener('submit', saveStoreSettings);
   $('cancelProductEdit')?.addEventListener('click', cancelProductEdit);

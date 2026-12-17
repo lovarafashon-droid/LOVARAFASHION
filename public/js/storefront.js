@@ -104,6 +104,20 @@
 
   function colorsFor(product) { return listOptionValues(product.colors, 20); }
   function sizesFor(product) { return listOptionValues(product.sizes, 30); }
+  function imagesFor(product) {
+    const values = Array.isArray(product?.imageUrls) ? product.imageUrls : [];
+    return [...new Set([...values, product?.imageUrl || product?.image || ''].map(value => String(value || '').trim()).filter(Boolean))];
+  }
+  function quantityOffer(product, quantity) {
+    const offers = Array.isArray(product?.offers) ? product.offers : [];
+    return offers.filter(offer => Number(offer.quantity) >= 2 && Number(offer.quantity) <= quantity && Number(offer.discountAmount) > 0)
+      .sort((a, b) => Number(b.quantity) - Number(a.quantity))[0] || null;
+  }
+  function priceForQuantity(product, quantity) {
+    const unit = currentProductPrice(product).price;
+    const offer = quantityOffer(product, quantity);
+    return offer ? Math.max(0, (unit * quantity - Number(offer.discountAmount)) / quantity) : unit;
+  }
 
   function renderColorSelectors(card, colors, quantity) {
     const wrap = card.querySelector('[data-piece-colors]');
@@ -137,7 +151,8 @@
 
   function openProductPreview(product) {
     if (!product) return;
-    const image = String(product.imageUrl || product.image || '');
+    const images = imagesFor(product);
+    const image = images[0] || '';
     const offer = currentProductPrice(product);
     const colors = colorsFor(product);
     const sizes = sizesFor(product);
@@ -148,11 +163,12 @@
     modal.innerHTML = `
       <section class="product-preview-panel" role="dialog" aria-modal="true" aria-labelledby="previewProductName" dir="rtl">
         <button class="preview-close" type="button" data-preview-close aria-label="إغلاق المعاينة"><i class="fas fa-xmark"></i></button>
-        <div class="preview-image-wrap">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(product.name || 'صورة المنتج')}" onerror="this.style.display='none'">` : '<div class="preview-no-image"><i class="fas fa-image"></i></div>'}</div>
+        <div class="preview-image-wrap">${image ? `<img data-preview-image src="${escapeHtml(image)}" alt="${escapeHtml(product.name || 'صورة المنتج')}" onerror="this.style.display='none'">` : '<div class="preview-no-image"><i class="fas fa-image"></i></div>'}${images.length > 1 ? `<div class="preview-thumbnails">${images.map((url, index) => `<button type="button" data-preview-thumb="${index}" class="${index === 0 ? 'active' : ''}"><img src="${escapeHtml(url)}" alt="صورة ${index + 1}"></button>`).join('')}</div>` : ''}</div>
         <div class="preview-details">
           ${product.category ? `<span class="preview-category">${escapeHtml(product.category)}</span>` : ''}
           <h2 id="previewProductName">${escapeHtml(product.name || 'منتج')}</h2>
           ${product.description ? `<p class="preview-description">${escapeHtml(product.description)}</p>` : ''}
+          ${Array.isArray(product.offers) && product.offers.length ? `<div class="quantity-offers">${product.offers.map(item => `<span>اشترِ ${Number(item.quantity)} ووفّر ${Number(item.discountAmount).toFixed(2)} جنيه</span>`).join('')}</div>` : ''}
           <div class="preview-price">${offer.saleActive ? `<del>EGP ${Number(product.price).toFixed(2)}</del>` : ''}<strong>EGP ${offer.price.toFixed(2)}</strong>${offer.saleActive ? `<span>عرض خاص</span><small data-sale-countdown="${offer.endsAt}">${escapeHtml(countdownLabel(offer.endsAt))}</small>` : ''}</div>
           <div class="preview-variants">
             <label class="preview-quantity"><span>الكمية</span><input data-product-qty type="number" min="1" max="${colors.length ? 20 : 99}" step="1" value="1" aria-label="الكمية"></label>
@@ -168,6 +184,13 @@
 
     document.body.appendChild(modal);
     document.body.style.overflow = 'hidden';
+    modal.querySelectorAll('[data-preview-thumb]').forEach(button => button.addEventListener('click', () => {
+      const index = Number(button.dataset.previewThumb);
+      const image = images[index];
+      const target = modal.querySelector('[data-preview-image]');
+      if (target && image) target.src = image;
+      modal.querySelectorAll('[data-preview-thumb]').forEach(item => item.classList.toggle('active', item === button));
+    }));
     startSaleCountdown();
     renderColorSelectors(modal, colors, 1);
     modal.querySelector('[data-preview-close]')?.addEventListener('click', closeProductPreview);
@@ -198,7 +221,8 @@
     card.dataset.productId = product.id;
     card.style.cursor = 'pointer';
 
-    const image = String(product.imageUrl || product.image || '');
+    const images = imagesFor(product);
+    const image = images[0] || '';
     const offer = currentProductPrice(product);
     const colors = colorsFor(product);
     const sizes = sizesFor(product);
@@ -230,6 +254,7 @@
         <h3>${escapeHtml(product.name || 'منتج')}</h3>
         <p class="desc">${escapeHtml(product.description || '')}</p>
         ${priceHtml}
+        ${Array.isArray(product.offers) && product.offers.length ? `<div class="quantity-offers">${product.offers.map(item => `<span>اشترِ ${Number(item.quantity)} ووفّر ${Number(item.discountAmount).toFixed(2)} جنيه</span>`).join('')}</div>` : ''}
         ${variantHtml}
         <div class="card-actions">
           <button class="add-cart" type="button" data-add-cart><i class="fas fa-bag-shopping"></i> ${escapeHtml(currentStore.addCartButtonText || 'أضف للسلة')}</button>
@@ -257,6 +282,22 @@
     return card;
   }
 
+  function renderFeaturedHero(product) {
+    if (!product) return;
+    const heroButton = $('storeHeroButton');
+    const image = imagesFor(product)[0] || '';
+    $('storeName').textContent = product.name || 'منتج مميز';
+    $('storeIntro').textContent = [product.description || 'منتج مميز من هذا المتجر.', ...(Array.isArray(product.offers) ? product.offers.slice(0, 3).map(item => `اشترِ ${Number(item.quantity)} ووفّر ${Number(item.discountAmount).toFixed(2)} جنيه`) : [])].filter(Boolean).join(' · ');
+    if (image) $('storeImage').src = image;
+    $('storeImage').alt = `صورة ${product.name || 'المنتج المميز'}`;
+    if (heroButton) {
+      heroButton.innerHTML = '<i class="fas fa-eye"></i> معاينة المنتج المميز';
+      heroButton.href = '#featured-product';
+      heroButton.onclick = event => { event.preventDefault(); openProductPreview(product); };
+    }
+    document.querySelector('.hero .eyebrow')?.replaceChildren(document.createTextNode('منتج مميز في هذا المتجر'));
+  }
+
   function renderProducts() {
     if (!productsEl) return;
     const query = String($('storeSearch')?.value || '').trim().toLocaleLowerCase('ar');
@@ -268,10 +309,13 @@
     });
 
     const sort = $('storeSort')?.value || 'newest';
-    if (sort === 'price-asc') products.sort((a, b) => currentProductPrice(a).price - currentProductPrice(b).price);
-    else if (sort === 'price-desc') products.sort((a, b) => currentProductPrice(b).price - currentProductPrice(a).price);
-    else if (sort === 'name') products.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+    const featuredFirst = (a, b) => Number(b.featured === true) - Number(a.featured === true);
+    if (sort === 'price-asc') products.sort((a, b) => featuredFirst(a, b) || (currentProductPrice(a).price - currentProductPrice(b).price));
+    else if (sort === 'price-desc') products.sort((a, b) => featuredFirst(a, b) || (currentProductPrice(b).price - currentProductPrice(a).price));
+    else if (sort === 'name') products.sort((a, b) => featuredFirst(a, b) || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
     else products.sort((a, b) => {
+      const featured = featuredFirst(a, b);
+      if (featured) return featured;
       const aTime = a.createdAt?.toMillis ? a.createdAt.toMillis() : Number(a.createdAt || 0);
       const bTime = b.createdAt?.toMillis ? b.createdAt.toMillis() : Number(b.createdAt || 0);
       return bTime - aTime;
@@ -510,7 +554,7 @@
         storeName: String(currentStore.storeName || 'متجر شريك'),
         storeSlug: String(currentStore.slug || currentStore.id),
         name: String(product.name || 'منتج'),
-        price: currentProductPrice(product).price,
+        price: priceForQuantity(product, qty),
         image: String(product.imageUrl || product.image || ''),
         imageUrl: String(product.imageUrl || product.image || ''),
         category: String(product.category || ''),
@@ -629,11 +673,13 @@
       updateCartCount(storeCart);
       const productSnapshot = await firestore.collection('shops').doc(slug).collection('products').get();
       allProducts = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const featuredProduct = allProducts.find(product => product.featured === true);
       document.title = `${store.storeName || 'متجر شريك'} | LOVARA FASHION`;
-      if (!plan?.advancedStorefront || !String(store.heroTitle || '').trim()) $('storeName').textContent = store.storeName || 'متجر شريك';
+      if (!featuredProduct && (!plan?.advancedStorefront || !String(store.heroTitle || '').trim())) $('storeName').textContent = store.storeName || 'متجر شريك';
       const storeImage = $('storeImage');
       storeImage.src = store.imageUrl || '';
       storeImage.alt = `صورة ${store.storeName || 'المتجر'}`;
+      renderFeaturedHero(featuredProduct);
       $('storeWhatsApp').href = whatsappHref(store.supportPhone, store.storeName, '');
       $('storeNavContact').href = whatsappHref(store.supportPhone, store.storeName, '');
       $('productsTitle').textContent = `تسوق منتجات ${store.storeName || 'المتجر'}`;

@@ -20,24 +20,32 @@ function cleanProduct(body, uid, current = {}) {
   const name = String(body.name || '').trim();
   const category = String(body.category || '').trim();
   const description = String(body.description || '').trim();
-  const imageUrl = String(body.imageUrl || '').trim();
+  const rawImages = Array.isArray(body.imageUrls) ? body.imageUrls : [body.imageUrl || current.imageUrl || ''];
+  const imageUrls = [...new Set(rawImages.map(value => String(value || '').trim()).filter(Boolean))];
+  const imageUrl = imageUrls[0] || '';
   const price = Number(body.price);
   const salePrice = Number(body.salePrice || 0);
   const saleEndsAt = Number(body.saleEndsAt || 0);
+  const featured = body.featured === true;
+  const offers = Array.isArray(body.offers) ? body.offers.map(offer => ({
+    quantity: Math.round(Number(offer?.quantity)),
+    discountAmount: Number(offer?.discountAmount)
+  })).filter(offer => Number.isFinite(offer.quantity) && Number.isFinite(offer.discountAmount) && offer.quantity >= 2 && offer.discountAmount > 0) : [];
   if (name.length < 1 || name.length > 120) throw Object.assign(new Error('اسم المنتج يجب أن يكون من 1 إلى 120 حرفًا.'), { statusCode: 400 });
   if (category.length > 60 || description.length > 1000) throw Object.assign(new Error('بيانات المنتج تتجاوز الحد المسموح.'), { statusCode: 400 });
+  if (!imageUrls.length || imageUrls.some(url => !url.startsWith('https://ik.imagekit.io/'))) throw Object.assign(new Error('أضيفي صورة صالحة واحدة على الأقل للمنتج.'), { statusCode: 400 });
   if (!Number.isFinite(price) || price < 0 || price > MAX_PRICE) throw Object.assign(new Error('سعر المنتج غير صالح.'), { statusCode: 400 });
-  if (!Number.isFinite(salePrice) || salePrice < 0 || salePrice > MAX_PRICE) throw Object.assign(new Error('سعر الخصم غير صالح.'), { statusCode: 400 });
-  if (salePrice > 0 && (salePrice >= price || !Number.isFinite(saleEndsAt) || saleEndsAt <= Date.now())) {
-    throw Object.assign(new Error('الخصم يتطلب سعرًا أقل من السعر الأصلي وموعد انتهاء مستقبلي.'), { statusCode: 400 });
-  }
+  if (!Number.isFinite(salePrice) || salePrice < 0 || salePrice > MAX_PRICE) throw Object.assign(new Error('سعر العرض غير صالح.'), { statusCode: 400 });
+  if (salePrice > 0 && (salePrice >= price || !Number.isFinite(saleEndsAt) || saleEndsAt <= Date.now())) throw Object.assign(new Error('الخصم يتطلب سعرًا أقل من السعر الأصلي وموعد انتهاء مستقبلي.'), { statusCode: 400 });
   if (salePrice === 0 && saleEndsAt !== 0) throw Object.assign(new Error('لا يمكن تحديد نهاية عرض من دون سعر خصم.'), { statusCode: 400 });
-  if (!imageUrl.startsWith('https://ik.imagekit.io/')) throw Object.assign(new Error('صورة المنتج غير صالحة.'), { statusCode: 400 });
+  const quantities = new Set();
+  for (const offer of offers) {
+    if (quantities.has(offer.quantity) || offer.discountAmount >= price * offer.quantity) throw Object.assign(new Error('كل عرض يجب أن يكون بعدد قطع مختلف وخصمه أقل من إجمالي السعر.'), { statusCode: 400 });
+    quantities.add(offer.quantity);
+  }
   return {
-    name, category, price, salePrice, saleEndsAt, description, imageUrl,
-    ownerUid: uid,
-    createdAt: current.createdAt || null,
-    updatedAt: null
+    name, category, price, salePrice, saleEndsAt, description, imageUrl, imageUrls, offers, featured,
+    ownerUid: uid, createdAt: current.createdAt || null, updatedAt: null
   };
 }
 
@@ -138,6 +146,12 @@ module.exports = async (req, res) => {
       if (!shopSnap.exists) throw Object.assign(new Error('المتجر غير موجود.'), { statusCode: 404 });
       const shop = shopSnap.data() || {};
       const plan = validateStore(shop, uid);
+      if (sanitized && sanitized.imageUrls.length > (plan.imageLimit || 1)) {
+        throw Object.assign(new Error(`هذه الباقة تسمح بحد أقصى ${plan.imageLimit} صور للمنتج.`), { statusCode: 403 });
+      }
+      if (sanitized && sanitized.offers.length > (plan.offerLimit || 0)) {
+        throw Object.assign(new Error(`هذه الباقة تسمح بحد أقصى ${plan.offerLimit || 0} عروض.`), { statusCode: 403 });
+      }
       let existingProduct = null;
       if (action === 'update' || action === 'delete') {
         const productSnap = await transaction.get(productRef);
@@ -145,12 +159,16 @@ module.exports = async (req, res) => {
         existingProduct = productSnap.data() || {};
         if (existingProduct.ownerUid !== uid) throw Object.assign(new Error('لا تملكين صلاحية تعديل هذا المنتج.'), { statusCode: 403 });
       }
+      if (sanitized && sanitized.offers.length && !plan.discounts) {
+        throw Object.assign(new Error('العروض الكمية متاحة بداية من الباقة الشهرية.'), { statusCode: 403 });
+      }
       if (action === 'create' && sanitized.salePrice > 0 && !plan.discounts) {
         throw Object.assign(new Error('إنشاء العروض والخصومات متاح في باقة 6 أشهر فقط.'), { statusCode: 403 });
       }
       if (action === 'update' && sanitized.salePrice > 0 && !plan.discounts) {
         throw Object.assign(new Error('إدارة العروض والخصومات متاحة في باقة 6 أشهر فقط.'), { statusCode: 403 });
       }
+      const featuredSnapshot = sanitized?.featured ? await transaction.get(productsRef) : null;
       let productCount = Number.isInteger(shop.productCount) && shop.productCount >= 0 ? shop.productCount : null;
       if (productCount === null) {
         const existing = await transaction.get(productsRef);
@@ -160,6 +178,7 @@ module.exports = async (req, res) => {
         if (productCount >= plan.productLimit) {
           throw Object.assign(new Error(`وصلتِ إلى حد باقتك وهو ${plan.productLimit} منتجًا. احذفي منتجًا أو غيّري الباقة.`), { statusCode: 409 });
         }
+        if (sanitized.featured && featuredSnapshot) featuredSnapshot.docs.forEach(doc => { if (doc.id !== productRef.id && doc.data()?.featured === true) transaction.update(doc.ref, { featured: false, updatedAt: app.firestore.FieldValue.serverTimestamp() }); });
         transaction.create(productRef, {
           ...sanitized,
           createdAt: app.firestore.FieldValue.serverTimestamp(),
@@ -167,6 +186,7 @@ module.exports = async (req, res) => {
         });
         productCount += 1;
       } else if (action === 'update') {
+        if (sanitized.featured && featuredSnapshot) featuredSnapshot.docs.forEach(doc => { if (doc.id !== productRef.id && doc.data()?.featured === true) transaction.update(doc.ref, { featured: false, updatedAt: app.firestore.FieldValue.serverTimestamp() }); });
         transaction.update(productRef, {
           ...sanitized,
           ownerUid: uid,
