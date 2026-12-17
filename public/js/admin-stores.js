@@ -114,7 +114,7 @@
       : request.paymentMethod === 'vodafone_cash' ? 'تأكيد التحويل والموافقة'
       : 'موافقة بعد الدفع';
     const term = plan.days ? `${plan.days} أيام` : `${plan.months || 0} ${Number(plan.months) === 1 ? 'شهر' : 'أشهر'}`;
-    const manualActivationBlocked = visaInProgress || request.planId === 'free_trial' || request.paymentStatus === 'paid' || request.paymentStatus === 'paid_manual';
+    const manualActivationBlocked = visaInProgress || (request.planId || request.subscriptionPlan) === 'free_trial' || request.paymentStatus === 'paid' || request.paymentStatus === 'paid_manual';
     const manualActivationTitle = manualActivationBlocked
       ? 'لا يمكن التفعيل اليدوي أثناء جلسة Visa أو بعد تسجيل الدفع؛ استخدمي زر الاعتماد المناسب'
       : 'تفعيل المتجر الآن وتسجيل أي رصيد مستحق على الطلب';
@@ -283,7 +283,7 @@
       const plan = planForRequest(current);
       if (!plan) throw new Error('اختاري باقة صحيحة قبل تفعيل المتجر.');
       if (options.manualActivation) {
-        if (current.planId === 'free_trial') throw new Error('استخدمي موافقة التجربة المجانية بدل التفعيل اليدوي.');
+        if (planForRequest(current)?.id === 'free_trial') throw new Error('استخدمي موافقة التجربة المجانية بدل التفعيل اليدوي.');
         if (['paid', 'paid_manual'].includes(String(current.paymentStatus || ''))) throw new Error('الطلب مدفوع بالفعل؛ استخدمي زر الاعتماد المعتاد.');
         if (current.paymentMethod === 'visa' && ['creating_checkout', 'awaiting_payment'].includes(String(current.paymentStatus || ''))) {
           throw new Error('جلسة Visa ما زالت قائمة؛ انتظري نتيجتها قبل التفعيل اليدوي.');
@@ -336,7 +336,7 @@
         supportPhone: current.supportPhone, imageUrl: current.imageUrl,
         active: true, status: 'active', subscriptionStatus: 'active', subscriptionPlan: plan.id,
         durationDays: plan.days, durationMonths: plan.months, productLimit: plan.productLimit,
-        freeTrialUsed: current.planId === 'free_trial' || current.freeTrialUsed === true || existingShop?.freeTrialUsed === true,
+        freeTrialUsed: plan.id === 'free_trial' || current.freeTrialUsed === true || existingShop?.freeTrialUsed === true,
         storeBranding: plan.storeBranding, advancedStorefront: plan.advancedStorefront,
         discounts: plan.discounts, prioritySupport24h: plan.prioritySupport24h,
         paymentMethod, paymentStatus, paymentId: current.paymentId || '', adminFinancials: financials,
