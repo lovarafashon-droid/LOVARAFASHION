@@ -57,6 +57,15 @@
     productLimit: plan.productLimit, storeBranding: plan.storeBranding, advancedStorefront: plan.advancedStorefront,
     discounts: plan.discounts, prioritySupport24h: plan.prioritySupport24h
   }]));
+  function planForRequest(request) {
+    const requestedId = String(request?.planId || request?.subscriptionPlan || '').trim();
+    if (planInfo[requestedId]) return planInfo[requestedId];
+    const amountMinor = Number(request?.amountMinor);
+    if (Number.isFinite(amountMinor)) {
+      return Object.values(planInfo).find(plan => Math.round(Number(plan.price || 0) * 100) === amountMinor) || null;
+    }
+    return null;
+  }
   function canApproveRequest(request) {
     if (request.planId === 'free_trial') return request.paymentStatus === 'free_trial';
     return request.paymentMethod === 'vodafone_cash' && request.paymentStatus === 'manual_review';
@@ -86,7 +95,7 @@
     return { amountDueMinor, amountReceivedMinor, balanceDueMinor: Math.max(0, amountDueMinor - amountReceivedMinor) };
   }
   function renderRequest(request) {
-    const plan = planInfo[request.planId] || { name: 'غير محددة', days: 0, months: 0, price: Number(request.amountMinor || 0) / 100 };
+    const plan = planForRequest(request) || { name: 'غير محددة', days: 0, months: 0, price: Number(request.amountMinor || 0) / 100 };
     const finances = financialsForRequest(request, plan);
     const payment = request.paymentStatus === 'paid' ? 'مدفوع عبر Visa'
       : request.paymentStatus === 'paid_manual' ? 'تم تأكيد التحويل يدويًا'
@@ -271,7 +280,7 @@
       const requestSnapshot = await transaction.get(requestRef);
       if (!requestSnapshot.exists || requestSnapshot.data()?.status !== 'pending') throw new Error('الطلب لم يعد معلقًا.');
       const current = requestSnapshot.data() || {};
-      const plan = planInfo[current.planId];
+      const plan = planForRequest(current);
       if (!plan) throw new Error('اختاري باقة صحيحة قبل تفعيل المتجر.');
       if (options.manualActivation) {
         if (current.planId === 'free_trial') throw new Error('استخدمي موافقة التجربة المجانية بدل التفعيل اليدوي.');
@@ -325,7 +334,7 @@
       transaction.set(shopRef, {
         slug, ownerUid: uid, ownerEmail: current.ownerEmail || '', storeName: current.storeName,
         supportPhone: current.supportPhone, imageUrl: current.imageUrl,
-        active: true, status: 'active', subscriptionStatus: 'active', subscriptionPlan: current.planId,
+        active: true, status: 'active', subscriptionStatus: 'active', subscriptionPlan: plan.id,
         durationDays: plan.days, durationMonths: plan.months, productLimit: plan.productLimit,
         freeTrialUsed: current.planId === 'free_trial' || current.freeTrialUsed === true || existingShop?.freeTrialUsed === true,
         storeBranding: plan.storeBranding, advancedStorefront: plan.advancedStorefront,
@@ -339,7 +348,7 @@
         createdAt: existingShop?.createdAt || current.createdAt || timestamp
       }, { merge: true });
       transaction.update(requestRef, {
-        status: 'approved', shopId: slug, paymentMethod, paymentStatus, adminFinancials: financials,
+        status: 'approved', shopId: slug, planId: plan.id, paymentMethod, paymentStatus, adminFinancials: financials,
         ...(options.manualTransfer ? { paymentVerifiedAt: timestamp, paymentVerifiedBy: currentAdmin.uid } : {}),
         ...(options.manualActivation ? { manualActivatedAt: timestamp, manualActivatedBy: currentAdmin.uid } : {}),
         reviewedAt: timestamp, reviewedBy: currentAdmin.uid, updatedAt: timestamp
@@ -362,7 +371,7 @@
         throw new Error('الطلب مدفوع بالفعل؛ استخدمي زر الاعتماد المعتاد.');
       }
       if (request.planId === 'free_trial') throw new Error('استخدمي زر موافقة التجربة المجانية لتفعيلها بعد مراجعة الطلب.');
-      const plan = planInfo[request.planId];
+      const plan = planForRequest(request);
       if (!plan) throw new Error('اختاري باقة صحيحة قبل التفعيل اليدوي.');
       const amounts = readFinancialInputs(uid);
       const paymentStatus = amounts.amountDueMinor === 0 ? 'admin_waived'
@@ -382,7 +391,7 @@
       const snapshot = await requestRef.get();
       if (!snapshot.exists || snapshot.data().status !== 'pending') throw new Error('الطلب لم يعد معلقًا.');
       const request = snapshot.data();
-      const plan = planInfo[request.planId];
+      const plan = planForRequest(request);
       if (!plan || !canApproveRequest(request)) throw new Error('لا يمكن اعتماد الطلب قبل اختيار باقة والتحقق من الدفع أو التحويل.');
       const manualTransfer = request.paymentMethod === 'vodafone_cash' && request.paymentStatus === 'manual_review';
       let amounts = financialsForRequest(request, plan);
