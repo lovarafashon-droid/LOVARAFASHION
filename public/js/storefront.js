@@ -232,8 +232,8 @@
         ${priceHtml}
         ${variantHtml}
         <div class="card-actions">
-          <button class="add-cart" type="button" data-add-cart><i class="fas fa-bag-shopping"></i> أضف للسلة</button>
-          <button class="buy-now" type="button" data-buy-product><i class="fas fa-bolt"></i> شراء الآن</button>
+          <button class="add-cart" type="button" data-add-cart><i class="fas fa-bag-shopping"></i> ${escapeHtml(currentStore.addCartButtonText || 'أضف للسلة')}</button>
+          <button class="buy-now" type="button" data-buy-product><i class="fas fa-bolt"></i> ${escapeHtml(currentStore.buyButtonText || 'شراء الآن')}</button>
         </div>
       </div>`;
 
@@ -618,6 +618,8 @@
         if (typeof store.announcementText === 'string' && store.announcementText.trim()) {
           $('storeAnnouncement').textContent = store.announcementText;
         }
+        if (typeof store.heroButtonText === 'string' && store.heroButtonText.trim()) $('storeHeroButton').lastChild.textContent = ` ${store.heroButtonText}`;
+        if (typeof store.contactButtonText === 'string' && store.contactButtonText.trim()) $('storeContactButton').textContent = store.contactButtonText;
       }
       if (plan?.advancedStorefront) {
         if (typeof store.heroTitle === 'string' && store.heroTitle.trim()) $('storeName').textContent = store.heroTitle;

@@ -83,16 +83,21 @@ module.exports = async (req, res) => {
     if (action === 'update-settings') {
       const patch = req.body?.settings;
       if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return sendError(res, 400, 'إعدادات المتجر غير صالحة.');
-      const allowedKeys = ['themeColor', 'announcementText', 'heroTitle', 'heroDescription'];
+      const allowedKeys = ['themeColor', 'announcementText', 'heroTitle', 'heroDescription', 'heroButtonText', 'contactButtonText', 'addCartButtonText', 'buyButtonText'];
       if (!Object.keys(patch).length || Object.keys(patch).some(key => !allowedKeys.includes(key))) return sendError(res, 400, 'إعداد غير مدعوم.');
       const color = String(patch.themeColor || '').trim();
       const announcementText = String(patch.announcementText ?? '').trim();
       const heroTitle = String(patch.heroTitle ?? '').trim();
       const heroDescription = String(patch.heroDescription ?? '').trim();
+      const heroButtonText = String(patch.heroButtonText ?? '').trim();
+      const contactButtonText = String(patch.contactButtonText ?? '').trim();
+      const addCartButtonText = String(patch.addCartButtonText ?? '').trim();
+      const buyButtonText = String(patch.buyButtonText ?? '').trim();
       if (patch.themeColor !== undefined && !/^#[0-9a-f]{6}$/i.test(color)) return sendError(res, 400, 'اختاري لونًا صالحًا.');
       if (patch.announcementText !== undefined && announcementText.length > 80) return sendError(res, 400, 'رسالة المتجر لا تتجاوز 80 حرفًا.');
       if (patch.heroTitle !== undefined && heroTitle.length > 80) return sendError(res, 400, 'عنوان الواجهة لا يتجاوز 80 حرفًا.');
       if (patch.heroDescription !== undefined && heroDescription.length > 240) return sendError(res, 400, 'وصف الواجهة لا يتجاوز 240 حرفًا.');
+      if ([heroButtonText, contactButtonText, addCartButtonText, buyButtonText].some(value => value.length > 40)) return sendError(res, 400, 'نصوص الأزرار لا تتجاوز 40 حرفًا.');
       await db.runTransaction(async transaction => {
         const shopSnap = await transaction.get(shopRef);
         if (!shopSnap.exists) throw Object.assign(new Error('المتجر غير موجود.'), { statusCode: 404 });
@@ -103,11 +108,18 @@ module.exports = async (req, res) => {
         if ((patch.heroTitle !== undefined || patch.heroDescription !== undefined) && !plan.advancedStorefront) {
           throw Object.assign(new Error('تخصيص واجهة المتجر متاح في باقة 6 أشهر.'), { statusCode: 403 });
         }
+        if ([patch.heroButtonText, patch.contactButtonText, patch.addCartButtonText, patch.buyButtonText].some(value => value !== undefined) && !plan.storeBranding) {
+          throw Object.assign(new Error('تخصيص نصوص الأزرار متاح في باقة 3 أشهر أو 6 أشهر.'), { statusCode: 403 });
+        }
         const safePatch = { updatedAt: app.firestore.FieldValue.serverTimestamp() };
         if (patch.themeColor !== undefined) safePatch.themeColor = color;
         if (patch.announcementText !== undefined) safePatch.announcementText = announcementText;
         if (patch.heroTitle !== undefined) safePatch.heroTitle = heroTitle;
         if (patch.heroDescription !== undefined) safePatch.heroDescription = heroDescription;
+        if (patch.heroButtonText !== undefined) safePatch.heroButtonText = heroButtonText;
+        if (patch.contactButtonText !== undefined) safePatch.contactButtonText = contactButtonText;
+        if (patch.addCartButtonText !== undefined) safePatch.addCartButtonText = addCartButtonText;
+        if (patch.buyButtonText !== undefined) safePatch.buyButtonText = buyButtonText;
         transaction.update(shopRef, safePatch);
       });
       return res.status(200).json({ success: true });

@@ -49,10 +49,16 @@
     $('storeAnnouncementText').disabled = !plan.storeBranding;
     document.querySelectorAll('.premium-setting input, .premium-setting textarea').forEach(field => { field.disabled = !plan.advancedStorefront; });
     document.querySelectorAll('.premium-setting').forEach(field => field.classList.toggle('hidden', !plan.advancedStorefront));
+    document.querySelectorAll('.branding-setting input').forEach(field => { field.disabled = !plan.storeBranding; });
+    document.querySelectorAll('.branding-setting').forEach(field => field.classList.toggle('hidden', !plan.storeBranding));
     $('storeThemeColor').value = /^#[0-9a-f]{6}$/i.test(activeShop.themeColor || '') ? activeShop.themeColor : '#8c7355';
     $('storeAnnouncementText').value = activeShop.announcementText || '';
     $('storeHeroTitle').value = activeShop.heroTitle || '';
     $('storeHeroDescription').value = activeShop.heroDescription || '';
+    $('storeHeroButtonText').value = activeShop.heroButtonText || '';
+    $('storeContactButtonText').value = activeShop.contactButtonText || '';
+    $('storeAddCartButtonText').value = activeShop.addCartButtonText || '';
+    $('storeBuyButtonText').value = activeShop.buyButtonText || '';
     renderProductQuota(sellerProductCount);
   }
   function renderProductQuota(count) {
@@ -389,6 +395,10 @@
     openSellerHome();
     show('openManageView');
     $('sellerStoreName').textContent = activeShop.storeName;
+    const storeImage = $('sellerStoreImage');
+    if (storeImage && activeShop.imageUrl) { storeImage.src = activeShop.imageUrl; storeImage.classList.remove('hidden'); }
+    const upgrade = $('upgradePlanButton');
+    if (upgrade) upgrade.href = `https://wa.me/201066730225?text=${encodeURIComponent(`أرغب في ترقية باقة متجر ${activeShop.storeName || ''} إلى باقة أعلى.`)}`;
     const href = `${location.origin}/store/${encodeURIComponent(activeShop.slug || activeShop.id)}`;
     $('sellerStoreLink').href = href;
     $('sellerStoreLink').textContent = href;
@@ -539,7 +549,11 @@
     if (!plan?.storeBranding && !plan?.advancedStorefront) return toast($('storeSettingsMessage'), 'تخصيص الواجهة غير متاح في باقتك الحالية.', true);
     const settings = {
       themeColor: $('storeThemeColor').value,
-      announcementText: $('storeAnnouncementText').value.trim()
+      announcementText: $('storeAnnouncementText').value.trim(),
+      heroButtonText: $('storeHeroButtonText').value.trim(),
+      contactButtonText: $('storeContactButtonText').value.trim(),
+      addCartButtonText: $('storeAddCartButtonText').value.trim(),
+      buyButtonText: $('storeBuyButtonText').value.trim()
     };
     if (plan.advancedStorefront) {
       settings.heroTitle = $('storeHeroTitle').value.trim();
