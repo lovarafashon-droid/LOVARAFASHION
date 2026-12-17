@@ -326,8 +326,15 @@
       lockedPlan = true;
       document.querySelectorAll('[data-plan]').forEach(button => { button.disabled = button.dataset.plan !== selectedPlan.id; });
       updateWhatsapp();
-      if (popup) popup.location.href = whatsappLink.href;
-      else window.location.href = whatsappLink.href;
+      if (popup && !popup.closed) {
+        popup.location.replace(whatsappLink.href);
+        // Some mobile browsers close or block the pre-opened tab after the async action.
+        setTimeout(() => {
+          if (popup.closed) window.location.assign(whatsappLink.href);
+        }, 700);
+      } else {
+        window.location.assign(whatsappLink.href);
+      }
       showNotice('حوّلي المبلغ إلى رقم فودافون كاش ثم أرسلي صورة الإيصال على واتساب لمراجعته.');
     } catch (error) {
       popup?.close();
@@ -370,6 +377,7 @@
   $('confirmVisa').addEventListener('click', confirmVisaPayment);
   $('activateFreeTrial').addEventListener('click', activateFreeTrial);
   $('whatsappLink').addEventListener('click', chooseVodafoneCash);
+  updateWhatsapp();
   $('copyNumber').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText('01066730225'); showNotice('تم نسخ رقم فودافون كاش.'); }
     catch (_) { showNotice('انسخي الرقم يدويًا: 01066730225'); }
