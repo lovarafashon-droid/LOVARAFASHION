@@ -18,6 +18,7 @@
   const stampDate = value => value?.toDate ? value.toDate() : new Date(value || 0);
   const partnerPlans = window.LovaraPartnerPlans || {};
   let sellerProductCount = 0;
+  let selectedProductFiles = [];
   function activePlan() { return partnerPlans[activeShop?.subscriptionPlan] || null; }
   async function partnerProductAction(action, extra = {}) {
     if (!activeUser || !activeShop) throw new Error('تعذر التحقق من حساب المتجر.');
@@ -460,6 +461,7 @@
   }
 
   function beginProductEdit(id, product) {
+    selectedProductFiles = [];
     editingProductId = id;
     editingProduct = product;
     $('productName').value = product.name || '';
@@ -487,6 +489,7 @@
   function cancelProductEdit() {
     editingProductId = null;
     editingProduct = null;
+    selectedProductFiles = [];
     $('productForm').reset();
     $('productPreview').classList.add('hidden');
     $('productOffersFields').classList.add('hidden');
@@ -503,7 +506,7 @@
     event.preventDefault();
     const button = $('saveProduct');
     const note = $('productMessage');
-    const files = [...($('productImage').files || [])];
+    const files = [...selectedProductFiles];
     if (!files.length && !editingProduct) return toast(note, 'اختاري صورة للمنتج.', true);
     const price = Number($('productPrice').value);
     const saleValue = $('productSalePrice').value.trim();
@@ -547,6 +550,7 @@
       });
       activeShop.productCount = result.productCount;
       $('productForm').reset();
+      selectedProductFiles = [];
       $('productPreview').classList.add('hidden');
       $('productOffersFields').classList.add('hidden');
       $('productFeatured').checked = false;
@@ -604,13 +608,24 @@
   $('backFromOrders')?.addEventListener('click', openSellerHome);
   $('applicationForm')?.addEventListener('submit', submitApplication);
   $('productOffersEnabled')?.addEventListener('change', event => $('productOffersFields')?.classList.toggle('hidden', !event.target.checked));
-  $('productImage')?.addEventListener('change', event => { const file = event.target.files?.[0]; if (file && $('productPreview')) { $('productPreview').src = URL.createObjectURL(file); $('productPreview').classList.remove('hidden'); } });
+  $('productImage')?.addEventListener('change', event => {
+    const input = event.target;
+    const plan = activePlan();
+    const limit = Number(plan?.imageLimit || 1);
+    const incoming = [...(input.files || [])];
+    selectedProductFiles = [...selectedProductFiles, ...incoming].filter((file, index, files) => files.findIndex(item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified) === index).slice(0, limit);
+    input.value = '';
+    const first = selectedProductFiles[0];
+    if (first && $('productPreview')) { $('productPreview').src = URL.createObjectURL(first); $('productPreview').classList.remove('hidden'); }
+    if ($('productImageHint')) $('productImageHint').textContent = selectedProductFiles.length
+      ? `تم اختيار ${selectedProductFiles.length} من ${limit} صور. يمكنك الضغط مرة أخرى لإضافة صور.`
+      : `يمكنك إضافة حتى ${limit} صور لهذا المنتج.`;
+  });
 
   $('productForm')?.addEventListener('submit', saveProduct);
   $('storeSettingsForm')?.addEventListener('submit', saveStoreSettings);
   $('cancelProductEdit')?.addEventListener('click', cancelProductEdit);
   preview('applicationImage', 'applicationPreview');
-  preview('productImage', 'productPreview');
   bindSellerOrderActions();
   auth.onAuthStateChanged(user => {
     if (!user) {
