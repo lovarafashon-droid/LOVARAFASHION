@@ -161,7 +161,7 @@
     modal.className = 'product-preview-overlay';
     modal.setAttribute('role', 'presentation');
     modal.innerHTML = `
-      <section class="product-preview-panel" role="dialog" aria-modal="true" aria-labelledby="previewProductName" dir="rtl">
+      <section class="product-preview-panel preview-3d" role="dialog" aria-modal="true" aria-labelledby="previewProductName" dir="rtl">
         <button class="preview-close" type="button" data-preview-close aria-label="إغلاق المعاينة"><i class="fas fa-xmark"></i></button>
         <div class="preview-image-wrap">${image ? `<img data-preview-image src="${escapeHtml(image)}" alt="${escapeHtml(product.name || 'صورة المنتج')}" onerror="this.style.display='none'">` : '<div class="preview-no-image"><i class="fas fa-image"></i></div>'}${images.length > 1 ? `<div class="preview-thumbnails">${images.map((url, index) => `<button type="button" data-preview-thumb="${index}" class="${index === 0 ? 'active' : ''}"><img src="${escapeHtml(url)}" alt="صورة ${index + 1}"></button>`).join('')}</div>` : ''}</div>
         <div class="preview-details">
@@ -259,6 +259,7 @@
         <div class="card-actions">
           <button class="add-cart" type="button" data-add-cart><i class="fas fa-bag-shopping"></i> ${escapeHtml(currentStore.addCartButtonText || 'أضف للسلة')}</button>
           <button class="buy-now" type="button" data-buy-product><i class="fas fa-bolt"></i> ${escapeHtml(currentStore.buyButtonText || 'شراء الآن')}</button>
+          <button class="preview-product" type="button" data-preview-product><i class="fas fa-cube"></i> معاينة 3D</button>
         </div>
       </div>`;
 
@@ -275,6 +276,7 @@
       if (!addToCart(product, card)) return;
       window.location.assign(checkoutUrl());
     });
+    card.querySelector('[data-preview-product]').addEventListener('click', () => openProductPreview(product));
     card.addEventListener('click', event => {
       if (event.target.closest('button, a, input, select, label')) return;
       openProductPreview(product);
@@ -296,6 +298,19 @@
       heroButton.onclick = event => { event.preventDefault(); openProductPreview(product); };
     }
     document.querySelector('.hero .eyebrow')?.replaceChildren(document.createTextNode('منتج مميز في هذا المتجر'));
+  }
+
+  function renderStoreBrand(store) {
+    const name = String(store?.storeName || 'متجر شريك').trim();
+    const logo = $('storeBrandLogo');
+    $('storeBrandName').textContent = name;
+    $('storeCartBrand').textContent = name;
+    $('storeBrand').setAttribute('aria-label', `الصفحة الرئيسية لـ ${name}`);
+    if (logo && store?.imageUrl) {
+      logo.src = store.imageUrl;
+      logo.alt = `شعار ${name}`;
+      logo.classList.remove('hidden');
+    }
   }
 
   function renderProducts() {
@@ -653,6 +668,7 @@
       }
 
       currentStore = store;
+      renderStoreBrand(store);
       const plan = window.LovaraPartnerPlans?.[store.subscriptionPlan];
       if (plan?.storeBranding || plan?.advancedStorefront) {
         if (/^#[0-9a-f]{6}$/i.test(store.themeColor || '')) {
