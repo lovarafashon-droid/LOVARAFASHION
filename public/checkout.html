@@ -1864,6 +1864,10 @@
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || 'تعذر حفظ الطلب. أعد المحاولة.');
             console.log('[LOVARA Checkout] Order saved to Firestore:', orderNumber);
+            if (typeof window.fbq === 'function') {
+              const purchaseValue = Number(String(totalText || '').replace(/[^0-9.]/g, '')) || 0;
+              window.fbq('track', 'Purchase', { value: purchaseValue, currency: 'EGP' }, { eventID: orderNumber });
+            }
             try {
               await fetch('/api/notifications/new-order', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },

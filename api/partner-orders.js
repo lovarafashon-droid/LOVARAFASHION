@@ -7,6 +7,7 @@ const {
   buildPartnerOrderRecords
 } = require('./_lib/partner-orders');
 const updateSellerOrderStatus = require('./_lib/update-seller-order-status');
+const { sendMetaPurchaseEvent } = require('./_lib/meta-capi');
 
 function sendError(res, error) {
   const status = error?.statusCode || 500;
@@ -123,6 +124,13 @@ module.exports = async (req, res) => {
       transaction.create(orderRef, savedOrder);
       partnerOrders.forEach(record => transaction.create(record.ref, record.data));
     });
+
+    try {
+      await sendMetaPurchaseEvent({ req, order: orderData, eventId: orderNumber });
+    } catch (error) {
+      // Analytics must never prevent a customer order from completing.
+      console.error('[Meta CAPI Purchase]', error);
+    }
 
     return res.status(200).json({ saved: true, duplicate, orderNumber });
   } catch (error) {
