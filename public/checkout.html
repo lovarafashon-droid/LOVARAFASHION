@@ -1868,14 +1868,6 @@
               const purchaseValue = Number(String(totalText || '').replace(/[^0-9.]/g, '')) || 0;
               window.fbq('track', 'Purchase', { value: purchaseValue, currency: 'EGP' }, { eventID: orderNumber });
             }
-            try {
-              await fetch('/api/notifications/new-order', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderNumber })
-              });
-            } catch (notificationError) {
-              console.warn('[LOVARA Checkout] Notification error:', notificationError);
-            }
           }
           if (paymentMethod === 'visa') {
             const amount = Number(String(totalText).replace(/[^0-9.]/g, '')) || 0;

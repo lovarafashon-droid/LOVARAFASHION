@@ -8,6 +8,7 @@ const {
 } = require('./_lib/partner-orders');
 const updateSellerOrderStatus = require('./_lib/update-seller-order-status');
 const { sendMetaPurchaseEvent } = require('./_lib/meta-capi');
+const { sendNewOrderNotification } = require('./_lib/new-order-notification');
 
 function sendError(res, error) {
   const status = error?.statusCode || 500;
@@ -130,6 +131,13 @@ module.exports = async (req, res) => {
     } catch (error) {
       // Analytics must never prevent a customer order from completing.
       console.error('[Meta CAPI Purchase]', error);
+    }
+
+    try {
+      await sendNewOrderNotification(orderNumber);
+    } catch (error) {
+      // Notifications must never prevent a customer order from completing.
+      console.error('[New order notification]', error);
     }
 
     return res.status(200).json({ saved: true, duplicate, orderNumber });

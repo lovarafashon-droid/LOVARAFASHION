@@ -1,18 +1,11 @@
 'use strict';
 
 const crypto = require('crypto');
-const { admin, findOrderByNumber } = require('./_lib/firestore');
+const { admin } = require('./_lib/firestore');
+const { sendNewOrderNotification } = require('./_lib/new-order-notification');
 
 function tokenId(token) {
   return `device_${crypto.createHash('sha256').update(token).digest('hex').slice(0, 32)}`;
-}
-function clean(value, fallback = '') {
-  return String(value == null ? fallback : value).replace(/[<>]/g, '').trim();
-}
-function amountText(order) {
-  const raw = order?.totals?.total || '';
-  const amount = Number(String(raw).replace(/[^0-9.]/g, ''));
-  return Number.isFinite(amount) ? `EGP ${amount.toFixed(2)}` : clean(raw, 'غير محدد');
 }
 function matchesInternalSecret(provided, expected) {
   if (!provided || !expected) return false;
@@ -25,60 +18,15 @@ async function sendNewOrder(req, res) {
   if (!matchesInternalSecret(req.headers['x-lovara-internal-key'], process.env.XPAY_WEBHOOK_SECRET)) {
     return res.status(401).json({ error: 'Invalid internal notification signature.' });
   }
-  const orderNumber = clean(req.body?.orderNumber);
+  const orderNumber = String(req.body?.orderNumber || '').trim();
   if (!/^LOV-[A-Z0-9]{5,40}$/.test(orderNumber)) return res.status(400).json({ error: 'Missing or invalid order number.' });
   try {
-    const found = await findOrderByNumber(orderNumber);
-    if (!found) return res.status(404).json({ error: 'Order not found.' });
-    const order = found.data;
-    if (order.payment?.status !== 'paid' || order.payment?.paid !== true) {
-      return res.status(409).json({ error: 'Order payment is not confirmed.' });
-    }
-    const db = admin().firestore();
-    const orderRef = found.ref;
-    if (order.notifications?.newOrder?.sentAt) return res.status(200).json({ sent: false, duplicate: true });
-
-    const tokenSnapshot = await db.collection('notificationTokens').where('active', '==', true).limit(500).get();
-    const tokenDocs = tokenSnapshot.docs.filter(doc => doc.data()?.token);
-    const tokens = tokenDocs.map(doc => doc.data().token);
-    if (!tokens.length) {
-      await orderRef.set({ notifications: { ...(order.notifications || {}), newOrder: { sentAt: null, reason: 'no_registered_devices' } } }, { merge: true });
-      return res.status(200).json({ sent: false, reason: 'no_registered_devices' });
-    }
-    const customer = order.customer || {};
-    const customerName = clean(`${customer.firstName || ''} ${customer.lastName || ''}`, 'عميل جديد');
-    const siteUrl = String(process.env.PUBLIC_SITE_URL || '').replace(/\/$/, '');
-    const message = {
-      tokens,
-      notification: { title: 'طلب جديد - LOVARA', body: `${customerName} • ${amountText(order)}` },
-      data: { orderNumber, title: 'طلب جديد - LOVARA', body: `${customerName} • ${amountText(order)}`, url: '/orders.html' },
-      webpush: {
-        ...(siteUrl ? { fcmOptions: { link: `${siteUrl}/orders.html` } } : {}),
-        notification: { icon: '/LOVARA.jpeg', badge: '/LOVARA.jpeg', tag: orderNumber, requireInteraction: true }
-      }
-    };
-    let result = null;
-    let lastError = null;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        result = await admin().messaging().sendEachForMulticast(message);
-        if (result.successCount > 0) break;
-      } catch (error) { lastError = error; }
-      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
-    }
-    if (!result) throw lastError || new Error('Firebase did not return a notification result.');
-    const invalidCodes = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token']);
-    const cleanup = [];
-    result.responses.forEach((response, index) => {
-      if (!response.success && invalidCodes.has(response.error?.code)) cleanup.push(tokenDocs[index].ref);
-    });
-    await Promise.all(cleanup.map(ref => ref.delete()));
-    if (result.successCount === 0) {
-      await orderRef.set({ notifications: { ...(order.notifications || {}), newOrder: { sentAt: null, lastAttemptAt: admin().firestore.FieldValue.serverTimestamp(), successCount: 0, failureCount: result.failureCount } } }, { merge: true });
-      return res.status(503).json({ sent: false, successCount: 0, failureCount: result.failureCount, error: 'No registered device accepted the notification.' });
-    }
-    await orderRef.set({ notifications: { ...(order.notifications || {}), newOrder: { sentAt: admin().firestore.FieldValue.serverTimestamp(), successCount: result.successCount, failureCount: result.failureCount } } }, { merge: true });
-    return res.status(200).json({ sent: true, successCount: result.successCount, failureCount: result.failureCount });
+    const result = await sendNewOrderNotification(orderNumber);
+    if (result.reason === 'order_not_found') return res.status(404).json({ error: 'Order not found.' });
+    if (result.reason === 'no_registered_devices') return res.status(200).json(result);
+    if (result.reason === 'payment_not_ready') return res.status(409).json({ error: 'Order payment is not ready.' });
+    if (result.successCount === 0) return res.status(503).json({ ...result, error: 'No registered device accepted the notification.' });
+    return res.status(200).json(result);
   } catch (error) {
     console.error('[new-order notification]', error);
     return res.status(500).json({ error: 'Could not send notification.' });
