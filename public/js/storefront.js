@@ -34,7 +34,7 @@
     const render = () => {
       const remaining = expiryMs - Date.now();
       if (remaining <= 0) {
-        showMessage('المتجر غير متاح حاليًا', 'انتهت مدة اشتراك هذا المتجر. يرجى العودة لاحقًا أو التواصل مع إدارة LOVARA.', 'fa-lock');
+        showMessage('المتجر غير متاح حاليًا', 'انتهت مدة اشتراك هذا المتجر. يرجى العودة لاحقًا أو التواصل مع الإدارة.', 'fa-lock');
         return;
       }
       const totalSeconds = Math.floor(remaining / 1000);
@@ -301,11 +301,15 @@
   }
 
   function renderStoreBrand(store) {
-    const name = String(store?.storeName || 'متجر شريك').trim();
+    const name = String(store?.storeName || 'المتجر').trim();
     const logo = $('storeBrandLogo');
     $('storeBrandName').textContent = name;
     $('storeCartBrand').textContent = name;
+    const storeUrl = `/store/${encodeURIComponent(String(store?.slug || store?.id || ''))}`;
+    $('storeBrand').href = storeUrl;
+    $('storeHomeLink').href = storeUrl;
     $('storeBrand').setAttribute('aria-label', `الصفحة الرئيسية لـ ${name}`);
+    document.querySelector('.hero .eyebrow')?.replaceChildren(document.createTextNode(name));
     if (logo && store?.imageUrl) {
       logo.src = store.imageUrl;
       logo.alt = `شعار ${name}`;
@@ -466,9 +470,9 @@
       const size = Array.isArray(item.size) ? item.size.join('، ') : String(item.size || '');
       const color = Array.isArray(item.color) ? item.color.join('، ') : String(item.color || '');
       const details = [size && size !== '-' ? `المقاس: ${size}` : '', color && color !== '-' ? `اللون: ${color}` : ''].filter(Boolean).join(' · ');
-      const image = item.imageUrl || item.image || 'https://via.placeholder.com/160x200?text=LOVARA';
+      const image = item.imageUrl || item.image || 'https://via.placeholder.com/160x200?text=Store';
       return `<article class="store-cart-item">
-        <img class="store-cart-item-image" src="${escapeHtml(image)}" alt="${escapeHtml(item.name || 'منتج')}" onerror="this.src='https://via.placeholder.com/160x200?text=LOVARA'">
+        <img class="store-cart-item-image" src="${escapeHtml(image)}" alt="${escapeHtml(item.name || 'منتج')}" onerror="this.src='https://via.placeholder.com/160x200?text=Store'">
         <div class="store-cart-item-info"><h3>${escapeHtml(item.name || 'منتج')}</h3><p class="store-cart-item-meta">${details ? escapeHtml(details) : 'منتج من المتجر'}</p><span class="store-cart-item-price">EGP ${((Number(item.price) || 0) * quantity).toFixed(2)}</span><div class="store-cart-item-actions"><button type="button" data-cart-qty data-index="${index}" data-delta="-1" aria-label="تقليل الكمية">−</button><span>${quantity}</span><button type="button" data-cart-qty data-index="${index}" data-delta="1" aria-label="زيادة الكمية">+</button><button type="button" class="cart-remove" data-cart-remove data-index="${index}">حذف</button></div></div>
       </article>`;
     }).join('');
@@ -566,7 +570,7 @@
         id: product.id,
         productId: product.id,
         storeId: currentStore.id,
-        storeName: String(currentStore.storeName || 'متجر شريك'),
+        storeName: String(currentStore.storeName || 'المتجر'),
         storeSlug: String(currentStore.slug || currentStore.id),
         name: String(product.name || 'منتج'),
         price: priceForQuantity(product, qty),
@@ -689,13 +693,11 @@
       updateCartCount(storeCart);
       const productSnapshot = await firestore.collection('shops').doc(slug).collection('products').get();
       allProducts = productSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      const featuredProduct = allProducts.find(product => product.featured === true);
-      document.title = `${store.storeName || 'متجر شريك'} | LOVARA FASHION`;
-      if (!featuredProduct && (!plan?.advancedStorefront || !String(store.heroTitle || '').trim())) $('storeName').textContent = store.storeName || 'متجر شريك';
+      document.title = String(store.storeName || 'المتجر').trim();
+      if (!plan?.advancedStorefront || !String(store.heroTitle || '').trim()) $('storeName').textContent = store.storeName || 'المتجر';
       const storeImage = $('storeImage');
       storeImage.src = store.imageUrl || '';
       storeImage.alt = `صورة ${store.storeName || 'المتجر'}`;
-      renderFeaturedHero(featuredProduct);
       $('storeWhatsApp').href = whatsappHref(store.supportPhone, store.storeName, '');
       $('storeNavContact').href = whatsappHref(store.supportPhone, store.storeName, '');
       $('productsTitle').textContent = `تسوق منتجات ${store.storeName || 'المتجر'}`;
