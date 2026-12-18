@@ -28,13 +28,14 @@
   <main class="wrap">
     <section id="loginPanel" class="login hidden"><h1>دخول الأدمن</h1><p>استخدم حساب الأدمن الموجود مسبقًا.</p><form id="loginForm"><div class="field"><label for="adminEmail">البريد الإلكتروني</label><input id="adminEmail" type="email" required autocomplete="username"></div><div class="field"><label for="adminPassword">كلمة المرور</label><input id="adminPassword" type="password" required autocomplete="current-password"></div><button class="btn" type="submit">تسجيل الدخول</button> <span id="loginError" class="error"></span></form></section>
     <section id="dashboard" class="hidden"><div class="head"><div><h1><i class="fas fa-store" style="color:var(--orange)"></i> طلبات المتاجر والاشتراكات</h1><p>مراجعة طلبات الشركاء وإدارة مدة المتجر وحالته.</p></div><div id="adminIdentity" class="meta"></div></div>
-      <div class="tabs"><button class="tab active" data-tab="requests">طلبات المتاجر <span id="pendingCount">0</span></button><button class="tab" data-tab="returns">طلبات الإرجاع <span id="pendingReturnsCount">0</span></button><button class="tab" data-tab="shops">المتاجر المعتمدة</button></div>
+      <div class="tabs"><button class="tab active" data-tab="requests">طلبات المتاجر <span id="pendingCount">0</span></button><button class="tab" data-tab="returns">طلبات الإرجاع <span id="pendingReturnsCount">0</span></button><button class="tab" data-tab="shops">المتاجر المعتمدة</button><button class="tab" data-tab="payouts">أموال المتاجر <span id="payoutsCount">0</span></button></div>
       <section id="requestsPanel" class="tab-panel active"><div id="requestsList" class="notice">جارٍ تحميل الطلبات…</div></section>
       <section id="returnsPanel" class="tab-panel"><div id="returnsList" class="notice">جارٍ تحميل طلبات الإرجاع…</div></section>
       <section id="shopsPanel" class="tab-panel"><div id="shopsList" class="notice">جارٍ تحميل المتاجر…</div></section>
+      <section id="payoutsPanel" class="tab-panel"><div id="payoutsList" class="notice">جارٍ تحميل مستحقات XPay…</div></section>
     </section>
   </main>
   <script src="/js/partner-plans.js?v=partner-plans-6"></script>
-  <script src="/js/admin-stores.js?v=store-actions-5"></script>
+  <script src="/js/admin-stores.js?v=store-actions-6"></script>
 </body>
 </html>

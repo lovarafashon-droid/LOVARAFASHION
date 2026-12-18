@@ -44,7 +44,7 @@
     return date;
   }
   function showLogin() { $('loginPanel').classList.remove('hidden'); $('dashboard').classList.add('hidden'); }
-  function showDashboard(user) { $('loginPanel').classList.add('hidden'); $('dashboard').classList.remove('hidden'); $('logoutButton').classList.remove('hidden'); $('adminIdentity').textContent = user.email || 'Admin'; loadRequests(); loadReturns(); loadShops(); }
+  function showDashboard(user) { $('loginPanel').classList.add('hidden'); $('dashboard').classList.remove('hidden'); $('logoutButton').classList.remove('hidden'); $('adminIdentity').textContent = user.email || 'Admin'; loadRequests(); loadReturns(); loadShops(); loadPayouts(); }
   function dateLabel(value) { const date = asDate(value); return Number.isFinite(date.getTime()) ? date.toLocaleDateString('ar-EG') : 'غير محدد'; }
   function dateInputValue(value) {
     const date = asDate(value);
@@ -478,6 +478,60 @@
       console.error('[LOVARA admin shops]', error);
       container.innerHTML = `<div class="empty">تعذر تحميل المتاجر: ${escapeHtml(error.message)}</div>`;
     }
+  }
+
+  function payoutStatusLabel(status) {
+    return ({ pending_payout: 'مستحق — لم يتم التحويل', paid_out: 'تم التحويل بالكامل', held: 'معلّق للمراجعة', refunded: 'مُسترد' })[String(status || '')] || 'غير معروف';
+  }
+  function payoutDate(value) {
+    if (value?.toDate) return dateLabel(value);
+    if (value?._seconds) return new Date(value._seconds * 1000).toLocaleDateString('ar-EG');
+    return dateLabel(value);
+  }
+  function renderPayout(payout) {
+    const payable = Number(payout.payableAmountMinor) || 0;
+    const transferred = Number(payout.transferredAmountMinor) || 0;
+    const remaining = Math.max(0, payable - transferred);
+    const status = String(payout.payoutStatus || 'pending_payout');
+    const canSettle = status === 'pending_payout' && remaining > 0;
+    const form = canSettle ? `<div class="finance-editor" data-payout-editor="${escapeHtml(payout.id)}"><label>مبلغ التحويل (جنيه)<input type="number" min="0.01" step="0.01" value="${moneyText(remaining)}" data-payout-amount></label><label>طريقة التحويل<input type="text" placeholder="تحويل بنكي / محفظة" data-payout-method></label><label>رقم العملية<input type="text" placeholder="رقم مرجعي" data-payout-reference></label><label>ملاحظات<input type="text" data-payout-notes></label><button class="btn green" data-settle-payout="${escapeHtml(payout.id)}">تم التحويل وتسجيل العملية</button></div>` : '';
+    return `<article class="card"><div><i class="fas fa-money-check-dollar" style="font-size:42px;color:var(--orange)"></i></div><div><h2>${escapeHtml(payout.storeName || 'متجر شريك')} <span class="status ${status === 'paid_out' ? 'active-status' : status === 'held' || status === 'refunded' ? 'paused-status' : ''}">${escapeHtml(payoutStatusLabel(status))}</span></h2><div class="meta">رقم الطلب: ${escapeHtml(payout.orderNumber)}<br>الدفع: XPay — ${escapeHtml(payout.xpayTransactionId || 'مؤكد من Webhook')}<br>تاريخ التسجيل: ${escapeHtml(payoutDate(payout.createdAt))}<br>إجمالي المستحق: ${moneyText(payable)} جنيه · تم تحويله: ${moneyText(transferred)} جنيه · المتبقي: ${moneyText(remaining)} جنيه</div>${form}</div></article>`;
+  }
+  async function loadPayouts() {
+    const container = $('payoutsList');
+    if (!container) return;
+    container.innerHTML = '<div class="notice">جارٍ تحميل مستحقات XPay…</div>';
+    try {
+      const token = await currentAdmin.getIdToken();
+      const response = await fetch('/api/admin-partner-payouts', { headers: { Authorization: `Bearer ${token}` } });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'تعذر تحميل مستحقات المتاجر.');
+      const payouts = Array.isArray(data.payouts) ? data.payouts : [];
+      $('payoutsCount').textContent = String(payouts.filter(item => item.payoutStatus === 'pending_payout').length);
+      if (!payouts.length) { container.innerHTML = '<div class="empty">لا توجد طلبات مدفوعة عبر XPay لمتاجر شريكة حتى الآن. الدفع عند الاستلام لا يظهر هنا.</div>'; return; }
+      const totals = data.totals || {};
+      container.innerHTML = `<div class="notice">إجمالي المستحق: <strong>${moneyText(totals.payableAmountMinor)} جنيه</strong> · المحول: <strong>${moneyText(totals.transferredAmountMinor)} جنيه</strong> · المتبقي: <strong>${moneyText(totals.remainingAmountMinor)} جنيه</strong><br>لا يُضاف أي طلب لهذا السجل إلا بعد تأكيد XPay الموثق.</div>${payouts.map(renderPayout).join('')}`;
+      container.querySelectorAll('[data-settle-payout]').forEach(button => button.addEventListener('click', () => settlePayout(button.dataset.settlePayout, button)));
+    } catch (error) {
+      console.error('[LOVARA admin payouts]', error);
+      container.innerHTML = `<div class="empty">تعذر تحميل مستحقات المتاجر: ${escapeHtml(error.message)}</div>`;
+    }
+  }
+  async function settlePayout(payoutId, button) {
+    button.disabled = true;
+    try {
+      const escaped = CSS.escape(payoutId);
+      const amount = Number(document.querySelector(`[data-payout-editor="${escaped}"] [data-payout-amount]`)?.value);
+      const method = document.querySelector(`[data-payout-editor="${escaped}"] [data-payout-method]`)?.value.trim();
+      const reference = document.querySelector(`[data-payout-editor="${escaped}"] [data-payout-reference]`)?.value.trim();
+      const notes = document.querySelector(`[data-payout-editor="${escaped}"] [data-payout-notes]`)?.value.trim();
+      if (!Number.isFinite(amount) || amount <= 0 || !method || !reference) throw new Error('اكتبي مبلغ التحويل وطريقته ورقم العملية.');
+      const token = await currentAdmin.getIdToken();
+      const response = await fetch('/api/admin-partner-payouts', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'settle', payoutId, amountMinor: Math.round(amount * 100), method, reference, notes }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'تعذر تسجيل التحويل.');
+      await loadPayouts();
+    } catch (error) { alert(error.message || 'تعذر تسجيل التحويل.'); button.disabled = false; }
   }
 
   async function extendSubscription(shopId, button) {

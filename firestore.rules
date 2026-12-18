@@ -164,6 +164,21 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Partner payout ledger is created by the verified XPay webhook and settled only
+    // through the protected admin endpoint. Merchants and customers never write it.
+    match /partnerPayouts/{payoutId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+      match /transfers/{transferId} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+      match /statusHistory/{entryId} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
+
     // Free-trial claims are written only by the trusted server API and cannot be reset by users.
     match /partnerTrialClaims/{userId} {
       allow read, write: if false;

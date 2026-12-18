@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { admin } = require('../_lib/firestore');
 const { hasPartnerItems, buildPartnerOrderRecords } = require('../_lib/partner-orders');
+const { writePartnerPayoutsInTransaction } = require('../_lib/partner-payouts');
 const { getPartnerPlan } = require('../_lib/partner-plans');
 
 const SIGNATURE_TOLERANCE_SECONDS = 300;
@@ -305,6 +306,7 @@ const webhookHandler = async (req, res) => {
   const failed = ['failed', 'cancelled', 'canceled', 'declined', 'expired'].includes(status);
   if (!paid && !failed) return res.status(200).json({ received: true, ignored: true });
   const transactionId = String(object.transaction_id || object.transactionId || event.transaction_id || event.transactionId || event.id || '');
+  const providerReference = String(object.providerReference || object.provider_reference || object.reference || event.providerReference || event.provider_reference || '');
   const eventKey = safeEventKey(event, orderNumber, status, transactionId);
 
   try {
@@ -375,6 +377,16 @@ const webhookHandler = async (req, res) => {
         const partnerOrders = hasPartnerItems(finalOrder) ? buildPartnerOrderRecords(finalOrder, orderRef.id, db) : [];
         // Read all child orders before any writes to comply with Firestore transactions.
         const children = await Promise.all(partnerOrders.map(record => transaction.get(record.ref)));
+        await writePartnerPayoutsInTransaction({
+          transaction,
+          db,
+          order: finalOrder,
+          partnerOrders,
+          transactionId,
+          providerReference,
+          eventKey,
+          timestamp
+        });
         transaction.create(eventRef, { orderNumber, status, transactionId, processedAt: timestamp });
         transaction.set(orderRef, finalOrder, { merge: true });
         partnerOrders.forEach((record, index) => {
