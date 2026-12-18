@@ -95,20 +95,20 @@ function product(name, extra = {}) {
   assert.strictEqual(twentieth.statusCode, 200);
   assert.strictEqual(twentieth.body.productCount, 20);
   const twentyFirst = await call({ action: 'create', storeId: 'plus-shop', product: product('منتج زائد') });
-  assert.strictEqual(twentyFirst.statusCode, 409, 'the server blocks products beyond Plus quota');
+  assert.strictEqual(twentyFirst.statusCode, 200, 'paid plans allow products beyond the old quota');
   const deleteOne = await call({ action: 'delete', storeId: 'plus-shop', productId: 'p-19' });
   assert.strictEqual(deleteOne.statusCode, 200);
-  assert.strictEqual(deleteOne.body.productCount, 19);
+  assert.strictEqual(deleteOne.body.productCount, 20);
   const afterDelete = await call({ action: 'create', storeId: 'plus-shop', product: product('منتج بعد الحذف') });
   assert.strictEqual(afterDelete.statusCode, 200);
   const plusBranding = await call({ action: 'update-settings', storeId: 'plus-shop', settings: { themeColor: '#334455' } });
   assert.strictEqual(plusBranding.statusCode, 403, 'Plus cannot change store branding');
 
-  seedShop('free-shop', 'free_trial', { productCount: 19 });
-  for (let i = 1; i <= 19; i++) records.set(`shops/free-shop/products/p-${i}`, { ownerUid: 'owner-1', name: `p-${i}` });
-  const freeProduct = await call({ action: 'create', storeId: 'free-shop', product: product('المنتج العشرون في التجربة') });
-  assert.strictEqual(freeProduct.statusCode, 200, 'the free trial can publish up to its configured product limit');
-  const freeQuota = await call({ action: 'create', storeId: 'free-shop', product: product('منتج التجربة الزائد') });
+  seedShop('free-shop', 'free_trial', { productCount: 9 });
+  for (let i = 1; i <= 9; i++) records.set(`shops/free-shop/products/p-${i}`, { ownerUid: 'owner-1', name: `p-${i}` });
+  const freeProduct = await call({ action: 'create', storeId: 'free-shop', product: product('المنتج العاشر في التجربة') });
+  assert.strictEqual(freeProduct.statusCode, 200, 'the free trial can publish up to 10 products');
+  const freeQuota = await call({ action: 'create', storeId: 'free-shop', product: product('منتج التجربة الحادي عشر') });
   assert.strictEqual(freeQuota.statusCode, 409, 'the free trial product limit is still enforced server-side');
 
   seedShop('super-shop', 'super_plus', { productCount: 75 });
@@ -117,7 +117,7 @@ function product(name, extra = {}) {
   assert.strictEqual(superBranding.statusCode, 200, 'Super Plus supports theme and announcement customization');
   assert.strictEqual(records.get('shops/super-shop').themeColor, '#334455');
   const superQuota = await call({ action: 'create', storeId: 'super-shop', product: product('المنتج 76') });
-  assert.strictEqual(superQuota.statusCode, 409, 'the server blocks products beyond Super Plus quota');
+  assert.strictEqual(superQuota.statusCode, 200, 'Super Plus allows products beyond the old quota');
 
   seedShop('premium-shop', 'premium', { productCount: 149 });
   for (let i = 1; i <= 149; i++) records.set(`shops/premium-shop/products/p-${i}`, { ownerUid: 'owner-1', name: `p-${i}` });
@@ -126,7 +126,11 @@ function product(name, extra = {}) {
   assert.strictEqual(premiumSale.statusCode, 200, 'Premium supports timed product discounts');
   assert.strictEqual(premiumSale.body.productCount, 150);
   const premiumQuota = await call({ action: 'create', storeId: 'premium-shop', product: product('المنتج 151') });
-  assert.strictEqual(premiumQuota.statusCode, 409, 'the server blocks products beyond Premium quota');
+  assert.strictEqual(premiumQuota.statusCode, 200, 'Premium allows products beyond the old quota');
+
+  seedShop('fair-use-shop', 'plus', { productCount: 2000 });
+  const fairUseLimit = await call({ action: 'create', storeId: 'fair-use-shop', product: product('بعد حد الاستخدام العادل') });
+  assert.strictEqual(fairUseLimit.statusCode, 409, 'paid unlimited plans still have an internal fair-use guard');
   const premiumHero = await call({ action: 'update-settings', storeId: 'premium-shop', settings: { heroTitle: 'عنوان مميز' } });
   assert.strictEqual(premiumHero.statusCode, 200, 'Premium supports advanced storefront customization');
 

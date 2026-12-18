@@ -50,7 +50,7 @@ function createHarness(used) {
       querySelectorAll: selector => selector === '[data-plan]' ? planButtons : []
     },
     window: {
-      LovaraPartnerPlans: { free_trial: { id: 'free_trial', amount: 0, productLimit: 20, perks: [] } },
+      LovaraPartnerPlans: { free_trial: { id: 'free_trial', amount: 0, productLimit: 10, perks: [] } },
       LovaraPartnerOnboarding: { getApplication: async () => null }
     },
     firebase: {

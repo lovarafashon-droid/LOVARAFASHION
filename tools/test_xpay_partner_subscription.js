@@ -107,7 +107,7 @@ function seed(paymentId) {
   assert.strictEqual(shop.active, true, 'a successful verified payment automatically activates the shop');
   assert.strictEqual(shop.status, 'active');
   assert.strictEqual(shop.subscriptionPlan, 'super_plus');
-  assert.strictEqual(shop.productLimit, 75);
+  assert.strictEqual(shop.productLimit, null);
   assert.strictEqual(shop.adminFinancials.amountDueMinor, 22500);
   assert.strictEqual(shop.adminFinancials.amountReceivedMinor, 22500);
   assert.strictEqual(shop.adminFinancials.balanceDueMinor, 0);

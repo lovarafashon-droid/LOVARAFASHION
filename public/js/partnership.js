@@ -60,8 +60,9 @@
 
   function renderSummary(plan) {
     $('summaryPrice').textContent = amountText(plan);
-    if (plan.id === 'free_trial') $('summaryTerm').textContent = `تجربة مجانية · ${plan.productLimit} منتج · 7 أيام`;
-    else $('summaryTerm').textContent = `${plan.durationMonths} ${plan.durationMonths === 1 ? 'شهر' : 'أشهر'} · حتى ${plan.productLimit} منتج`;
+    const productLabel = plan.productLimit === null ? 'منتجات غير محدودة' : `حتى ${plan.productLimit} منتج`;
+    if (plan.id === 'free_trial') $('summaryTerm').textContent = `تجربة مجانية · ${productLabel} · 7 أيام`;
+    else $('summaryTerm').textContent = `${plan.durationMonths} ${plan.durationMonths === 1 ? 'شهر' : 'أشهر'} · ${productLabel}`;
     const perks = $('summaryPerks');
     if (perks) perks.textContent = (plan.perks || []).join(' · ');
     if (plan.id !== 'free_trial') {

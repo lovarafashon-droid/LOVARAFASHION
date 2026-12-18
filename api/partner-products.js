@@ -5,6 +5,7 @@ const { getPartnerPlan } = require('./_lib/partner-plans');
 
 const ALLOWED_STORE_ID = /^[a-z0-9-]{1,60}$/i;
 const MAX_PRICE = 10000000;
+const FAIR_USE_PRODUCT_LIMIT = 2000;
 
 function sendError(res, status, error) {
   return res.status(status).json({ error });
@@ -56,7 +57,7 @@ function validateStore(shop, uid) {
     throw Object.assign(new Error('المتجر غير نشط أو انتهى اشتراكه.'), { statusCode: 403 });
   }
   const plan = getPartnerPlan(shop.subscriptionPlan);
-  if (!plan || plan.productLimit < 1) throw Object.assign(new Error('تعذر التحقق من باقة المتجر. تواصلي مع إدارة LOVARA.'), { statusCode: 403 });
+  if (!plan || (plan.productLimit !== null && plan.productLimit < 1)) throw Object.assign(new Error('تعذر التحقق من باقة المتجر. تواصلي مع إدارة LOVARA.'), { statusCode: 403 });
   return plan;
 }
 
@@ -175,8 +176,12 @@ module.exports = async (req, res) => {
         productCount = existing.size;
       }
       if (action === 'create') {
-        if (productCount >= plan.productLimit) {
-          throw Object.assign(new Error(`وصلتِ إلى حد باقتك وهو ${plan.productLimit} منتجًا. احذفي منتجًا أو غيّري الباقة.`), { statusCode: 409 });
+        const productLimit = plan.productLimit === null ? FAIR_USE_PRODUCT_LIMIT : plan.productLimit;
+        if (productCount >= productLimit) {
+          const message = plan.productLimit === null
+            ? 'وصل المتجر إلى حد الاستخدام العادل للمنتجات. تواصلي مع إدارة LOVARA للمراجعة.'
+            : `وصلتِ إلى حد باقتك وهو ${plan.productLimit} منتجًا. احذفي منتجًا أو غيّري الباقة.`;
+          throw Object.assign(new Error(message), { statusCode: 409 });
         }
         if (sanitized.featured && featuredSnapshot) featuredSnapshot.docs.forEach(doc => { if (doc.id !== productRef.id && doc.data()?.featured === true) transaction.update(doc.ref, { featured: false, updatedAt: app.firestore.FieldValue.serverTimestamp() }); });
         transaction.create(productRef, {

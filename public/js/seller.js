@@ -39,7 +39,8 @@
       $('storeSettingsPanel')?.classList.add('hidden');
       return;
     }
-    $('sellerPlanDetails').textContent = `${plan.name} · ${plan.durationMonths || plan.durationDays} ${plan.durationMonths ? (plan.durationMonths === 1 ? 'شهر' : 'أشهر') : 'أيام'} · حتى ${plan.productLimit} منتجًا · ${plan.imageLimit || 1} صور للمنتج · ${plan.offerLimit || 0} عروض`;
+    const productEntitlement = plan.productLimit === null ? 'منتجات غير محدودة' : `حتى ${plan.productLimit} منتجًا`;
+    $('sellerPlanDetails').textContent = `${plan.name} · ${plan.durationMonths || plan.durationDays} ${plan.durationMonths ? (plan.durationMonths === 1 ? 'شهر' : 'أشهر') : 'أيام'} · ${productEntitlement} · ${plan.imageLimit || 1} صور للمنتج · ${plan.offerLimit || 0} عروض`;
     $('productSalePriceField')?.classList.toggle('hidden', !plan.discounts);
     $('productSaleEndsField')?.classList.toggle('hidden', !plan.discounts);
     $('storeSettingsPanel')?.classList.toggle('hidden', !plan.storeBranding && !plan.advancedStorefront);
@@ -68,6 +69,12 @@
     sellerProductCount = count;
     const plan = activePlan();
     if (!plan || !$('sellerProductQuota')) return;
+    if (plan.productLimit === null) {
+      $('sellerProductQuota').textContent = `أضفتِ ${count} منتجًا — المنتجات غير محدودة في باقتك.`;
+      $('saveProduct').disabled = false;
+      if (!editingProductId) $('saveProduct').textContent = 'إضافة المنتج';
+      return;
+    }
     $('sellerProductQuota').textContent = `استخدمتِ ${count} من ${plan.productLimit} منتجًا في باقتك.`;
     $('saveProduct').disabled = !editingProductId && count >= plan.productLimit;
     if (!editingProductId && count >= plan.productLimit) $('saveProduct').textContent = 'وصلتِ إلى حد الباقة';
@@ -515,7 +522,7 @@
     const saleEndsAt = saleEndInput ? new Date(saleEndInput).getTime() : 0;
     const plan = activePlan();
     if (files.length > Number(plan?.imageLimit || 1)) return toast(note, `هذه الباقة تسمح بحد أقصى ${plan.imageLimit} صور للمنتج.`, true);
-    if (!editingProductId && plan && sellerProductCount >= plan.productLimit) {
+    if (!editingProductId && plan?.productLimit !== null && sellerProductCount >= plan.productLimit) {
       return toast(note, `وصلتِ إلى حد باقتك وهو ${plan.productLimit} منتجًا. احذفي منتجًا أو غيّري الباقة.`, true);
     }
     const offers = $('productOffersEnabled').checked ? [1, 2, 3].map(index => ({ quantity: Number($('offer' + index + 'Quantity').value), discountAmount: Number($('offer' + index + 'Discount').value) })).filter(offer => Number.isFinite(offer.quantity) && offer.quantity >= 2 && Number.isFinite(offer.discountAmount) && offer.discountAmount > 0) : [];
