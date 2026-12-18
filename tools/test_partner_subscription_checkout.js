@@ -107,18 +107,18 @@ function seedRequest(extra = {}) {
   assert.strictEqual(manual.statusCode, 200, 'Vodafone Cash creates a manual review request');
   assert.strictEqual(records.get('storeRequests/user-1').paymentMethod, 'vodafone_cash', 'manual payment records Vodafone Cash');
   assert.strictEqual(records.get('storeRequests/user-1').paymentStatus, 'manual_review');
-  assert.strictEqual(records.get('storeRequests/user-1').amountMinor, 22500, 'manual payment uses the server plan amount');
+  assert.strictEqual(records.get('storeRequests/user-1').amountMinor, 19900, 'manual payment uses the server plan amount');
   assert.strictEqual(sentPayload, null, 'manual payment does not create a card checkout');
 
   seedRequest();
   const card = await call({ action: 'create-checkout', planId: 'premium', amountMinor: 1 });
   assert.strictEqual(card.statusCode, 200);
   assert.strictEqual(card.body.clientSecret, 'client-secret');
-  assert.strictEqual(sentPayload.lineItems[0].priceData.unitAmount, 55500, 'Premium checkout charges 555 EGP, independent of client-supplied price');
+  assert.strictEqual(sentPayload.lineItems[0].priceData.unitAmount, 39900, 'Premium checkout charges 399 EGP, independent of client-supplied price');
   assert.strictEqual(sentPayload.metadata.planId, 'premium');
   assert.strictEqual(sentPayload.metadata.type, 'store_subscription');
   const payment = [...records.entries()].find(([path]) => path.startsWith('pendingStoreSubscriptions/'))?.[1];
-  assert.strictEqual(payment.amountMinor, 55500);
+  assert.strictEqual(payment.amountMinor, 39900);
   assert.strictEqual(payment.durationMonths, 6);
   assert.strictEqual(records.get('storeRequests/user-1').paymentStatus, 'awaiting_payment');
   const firstCheckoutCalls = checkoutCalls;

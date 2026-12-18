@@ -55,7 +55,7 @@ function seed(paymentId) {
   records.clear();
   records.set(`pendingStoreSubscriptions/${paymentId}`, {
     type: 'store_subscription', paymentId, requestUid: 'partner-1', ownerUid: 'partner-1',
-    storeName: 'Test Boutique', planId: 'super_plus', amountMinor: 22500, currency: 'EGP', durationMonths: 3, durationDays: 0,
+    storeName: 'Test Boutique', planId: 'super_plus', amountMinor: 19900, currency: 'EGP', durationMonths: 3, durationDays: 0,
     status: 'awaiting_payment', paid: false
   });
   records.set('storeRequests/partner-1', {
@@ -82,7 +82,7 @@ function seed(paymentId) {
 
   const failedEvent = {
     id: 'evt-failed', type: 'checkout.session.async_payment_failed',
-    data: { object: { id: 'cs_test_failed', status: 'failed', amountTotal: 22500, currency: 'EGP', metadata: { type: 'store_subscription', paymentId } } }
+    data: { object: { id: 'cs_test_failed', status: 'failed', amountTotal: 19900, currency: 'EGP', metadata: { type: 'store_subscription', paymentId } } }
   };
   const failed = await send(failedEvent);
   assert.strictEqual(failed.statusCode, 200);
@@ -93,7 +93,7 @@ function seed(paymentId) {
 
   const paidEvent = {
     id: 'evt-paid', type: 'checkout.session.completed',
-    data: { object: { id: 'cs_test_paid', status: 'complete', paymentStatus: 'paid', amountTotal: 22500, currency: 'EGP', paymentIntent: { id: 'pi-1' }, metadata: { type: 'store_subscription', paymentId } } }
+    data: { object: { id: 'cs_test_paid', status: 'complete', paymentStatus: 'paid', amountTotal: 19900, currency: 'EGP', paymentIntent: { id: 'pi-1' }, metadata: { type: 'store_subscription', paymentId } } }
   };
   const paid = await send(paidEvent);
   assert.strictEqual(paid.statusCode, 200);
@@ -108,8 +108,8 @@ function seed(paymentId) {
   assert.strictEqual(shop.status, 'active');
   assert.strictEqual(shop.subscriptionPlan, 'super_plus');
   assert.strictEqual(shop.productLimit, null);
-  assert.strictEqual(shop.adminFinancials.amountDueMinor, 22500);
-  assert.strictEqual(shop.adminFinancials.amountReceivedMinor, 22500);
+  assert.strictEqual(shop.adminFinancials.amountDueMinor, 19900);
+  assert.strictEqual(shop.adminFinancials.amountReceivedMinor, 19900);
   assert.strictEqual(shop.adminFinancials.balanceDueMinor, 0);
   assert.strictEqual(records.get('users/partner-1').storeId, shopId, 'the new shop is linked to the partner profile');
   const expiryBeforeReplay = shop.expiresAt.toDate().getTime();
@@ -128,7 +128,7 @@ function seed(paymentId) {
   });
   const legacyPaidEvent = {
     id: 'evt-legacy-paid', type: 'checkout.session.completed',
-    data: { object: { status: 'complete', paymentStatus: 'paid', amountTotal: 22500, currency: 'EGP', metadata: { type: 'store_subscription', paymentId: legacyPaymentId } } }
+    data: { object: { status: 'complete', paymentStatus: 'paid', amountTotal: 19900, currency: 'EGP', metadata: { type: 'store_subscription', paymentId: legacyPaymentId } } }
   };
   const legacyEventKey = crypto.createHash('sha256').update(legacyPaidEvent.id).digest('hex');
   records.set(`xpayWebhookEvents/${legacyEventKey}`, { paymentId: legacyPaymentId, status: 'paid' });
