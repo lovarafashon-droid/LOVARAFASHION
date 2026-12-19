@@ -18,8 +18,8 @@ for (const id of Object.keys(PARTNER_PLANS)) {
 }
 assert.strictEqual(PARTNER_PLANS.free_trial, undefined);
 assert.strictEqual(PARTNER_PLANS.plus.amount, 50);
-assert.strictEqual(PARTNER_PLANS.super_plus.amount, 150);
-assert.strictEqual(PARTNER_PLANS.premium.amount, 275);
+assert.strictEqual(PARTNER_PLANS.super_plus.amount, 135);
+assert.strictEqual(PARTNER_PLANS.premium.amount, 240);
 assert.deepStrictEqual([PARTNER_PLANS.plus.productLimit, PARTNER_PLANS.super_plus.productLimit, PARTNER_PLANS.premium.productLimit], [null, null, null]);
 assert.strictEqual(PARTNER_PLANS.super_plus.storeBranding, true);
 assert.strictEqual(PARTNER_PLANS.premium.advancedStorefront, true);

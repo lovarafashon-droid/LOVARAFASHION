@@ -7,12 +7,12 @@ const PARTNER_PLANS = Object.freeze({
     storeBranding: false, advancedStorefront: false, discounts: true, prioritySupport24h: false
   }),
   super_plus: Object.freeze({
-    id: 'super_plus', name: 'Super Plus', label: 'Super Plus', amountMinor: 15000, amount: 150,
+    id: 'super_plus', name: 'Super Plus', label: 'Super Plus', amountMinor: 13500, amount: 135,
     durationDays: 0, durationMonths: 3, productLimit: null, imageLimit: 9, offerLimit: 3,
     storeBranding: true, advancedStorefront: false, discounts: true, prioritySupport24h: false
   }),
   premium: Object.freeze({
-    id: 'premium', name: 'Premium', label: 'Premium', amountMinor: 27500, amount: 275,
+    id: 'premium', name: 'Premium', label: 'Premium', amountMinor: 24000, amount: 240,
     durationDays: 0, durationMonths: 6, productLimit: null, imageLimit: 15, offerLimit: 3,
     storeBranding: true, advancedStorefront: true, discounts: true, prioritySupport24h: true
   })
