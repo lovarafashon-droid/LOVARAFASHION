@@ -161,9 +161,9 @@
     modal.className = 'product-preview-overlay';
     modal.setAttribute('role', 'presentation');
     modal.innerHTML = `
-      <section class="product-preview-panel preview-3d" role="dialog" aria-modal="true" aria-labelledby="previewProductName" dir="rtl">
+      <section class="product-preview-panel" role="dialog" aria-modal="true" aria-labelledby="previewProductName" dir="rtl">
         <button class="preview-close" type="button" data-preview-close aria-label="إغلاق المعاينة"><i class="fas fa-xmark"></i></button>
-        <div class="preview-image-wrap">${image ? `<img data-preview-image src="${escapeHtml(image)}" alt="${escapeHtml(product.name || 'صورة المنتج')}" onerror="this.style.display='none'">` : '<div class="preview-no-image"><i class="fas fa-image"></i></div>'}${images.length > 1 ? `<div class="preview-thumbnails">${images.map((url, index) => `<button type="button" data-preview-thumb="${index}" class="${index === 0 ? 'active' : ''}"><img src="${escapeHtml(url)}" alt="صورة ${index + 1}"></button>`).join('')}</div>` : ''}</div>
+        <div class="preview-image-wrap">${image ? `<img data-preview-image src="${escapeHtml(image)}" alt="${escapeHtml(product.name || 'صورة المنتج')}" onerror="this.style.display='none'">` : '<div class="preview-no-image"><i class="fas fa-image"></i></div>'}${images.length > 1 ? `<button type="button" class="preview-image-nav preview-image-prev" data-preview-prev aria-label="الصورة السابقة"><i class="fas fa-chevron-right"></i></button><button type="button" class="preview-image-nav preview-image-next" data-preview-next aria-label="الصورة التالية"><i class="fas fa-chevron-left"></i></button><div class="preview-thumbnails">${images.map((url, index) => `<button type="button" data-preview-thumb="${index}" class="${index === 0 ? 'active' : ''}"><img src="${escapeHtml(url)}" alt="صورة ${index + 1}"></button>`).join('')}</div>` : ''}</div>
         <div class="preview-details">
           ${product.category ? `<span class="preview-category">${escapeHtml(product.category)}</span>` : ''}
           <h2 id="previewProductName">${escapeHtml(product.name || 'منتج')}</h2>
@@ -184,13 +184,25 @@
 
     document.body.appendChild(modal);
     document.body.style.overflow = 'hidden';
-    modal.querySelectorAll('[data-preview-thumb]').forEach(button => button.addEventListener('click', () => {
-      const index = Number(button.dataset.previewThumb);
-      const image = images[index];
+    let selectedImageIndex = 0;
+    const selectPreviewImage = index => {
+      selectedImageIndex = (index + images.length) % images.length;
+      const image = images[selectedImageIndex];
       const target = modal.querySelector('[data-preview-image]');
       if (target && image) target.src = image;
-      modal.querySelectorAll('[data-preview-thumb]').forEach(item => item.classList.toggle('active', item === button));
+      modal.querySelectorAll('[data-preview-thumb]').forEach(item => item.classList.toggle('active', Number(item.dataset.previewThumb) === selectedImageIndex));
+    };
+    modal.querySelectorAll('[data-preview-thumb]').forEach(button => button.addEventListener('click', () => {
+      const index = Number(button.dataset.previewThumb);
+      selectPreviewImage(index);
     }));
+    modal.querySelector('[data-preview-prev]')?.addEventListener('click', () => selectPreviewImage(selectedImageIndex - 1));
+    modal.querySelector('[data-preview-next]')?.addEventListener('click', () => selectPreviewImage(selectedImageIndex + 1));
+    /* Keep arrow-key navigation available when the preview is open. */
+    modal.addEventListener('keydown', event => {
+      if (event.key === 'ArrowRight') selectPreviewImage(selectedImageIndex - 1);
+      if (event.key === 'ArrowLeft') selectPreviewImage(selectedImageIndex + 1);
+    });
     startSaleCountdown();
     renderColorSelectors(modal, colors, 1);
     modal.querySelector('[data-preview-close]')?.addEventListener('click', closeProductPreview);
@@ -259,7 +271,7 @@
         <div class="card-actions">
           <button class="add-cart" type="button" data-add-cart><i class="fas fa-bag-shopping"></i> ${escapeHtml(currentStore.addCartButtonText || 'أضف للسلة')}</button>
           <button class="buy-now" type="button" data-buy-product><i class="fas fa-bolt"></i> ${escapeHtml(currentStore.buyButtonText || 'شراء الآن')}</button>
-          <button class="preview-product" type="button" data-preview-product><i class="fas fa-cube"></i> معاينة 3D</button>
+          <button class="preview-product" type="button" data-preview-product><i class="fas fa-eye"></i> معاينة المنتج</button>
         </div>
       </div>`;
 
