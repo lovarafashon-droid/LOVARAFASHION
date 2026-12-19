@@ -1,11 +1,6 @@
 'use strict';
 
 const PARTNER_PLANS = Object.freeze({
-  free_trial: Object.freeze({
-    id: 'free_trial', name: 'الباقة المجانية', label: 'مجانية', amountMinor: 0, amount: 0,
-    durationDays: 7, durationMonths: 0, productLimit: 10, imageLimit: 3, offerLimit: 0,
-    storeBranding: false, advancedStorefront: false, discounts: false, prioritySupport24h: false
-  }),
   plus: Object.freeze({
     id: 'plus', name: 'Plus', label: 'Plus', amountMinor: 5000, amount: 50,
     durationDays: 0, durationMonths: 1, productLimit: null, imageLimit: 5, offerLimit: 3,

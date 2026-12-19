@@ -16,17 +16,16 @@ for (const id of Object.keys(PARTNER_PLANS)) {
   assert.strictEqual(browser.durationDays, server.durationDays, `${id} days match`);
   assert.strictEqual(browser.durationMonths, server.durationMonths, `${id} months match`);
 }
-assert.strictEqual(PARTNER_PLANS.free_trial.durationDays, 7);
-assert.strictEqual(PARTNER_PLANS.plus.amount, 105);
-assert.strictEqual(PARTNER_PLANS.super_plus.amount, 225);
-assert.strictEqual(PARTNER_PLANS.premium.amount, 555);
-assert.strictEqual(PARTNER_PLANS.free_trial.productLimit, 10);
+assert.strictEqual(PARTNER_PLANS.free_trial, undefined);
+assert.strictEqual(PARTNER_PLANS.plus.amount, 50);
+assert.strictEqual(PARTNER_PLANS.super_plus.amount, 150);
+assert.strictEqual(PARTNER_PLANS.premium.amount, 275);
 assert.deepStrictEqual([PARTNER_PLANS.plus.productLimit, PARTNER_PLANS.super_plus.productLimit, PARTNER_PLANS.premium.productLimit], [null, null, null]);
 assert.strictEqual(PARTNER_PLANS.super_plus.storeBranding, true);
 assert.strictEqual(PARTNER_PLANS.premium.advancedStorefront, true);
 assert.strictEqual(PARTNER_PLANS.premium.discounts, true);
 assert.strictEqual(PARTNER_PLANS.premium.prioritySupport24h, true);
-assert.strictEqual(browserPlans.free_trial.productLimit, 10);
+assert.strictEqual(browserPlans.free_trial, undefined);
 assert.strictEqual(browserPlans.plus.productLimit, null);
 assert.strictEqual(browserPlans.super_plus.productLimit, null);
 assert.strictEqual(browserPlans.premium.productLimit, null);

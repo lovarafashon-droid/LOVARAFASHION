@@ -104,13 +104,6 @@ function product(name, extra = {}) {
   const plusBranding = await call({ action: 'update-settings', storeId: 'plus-shop', settings: { themeColor: '#334455' } });
   assert.strictEqual(plusBranding.statusCode, 403, 'Plus cannot change store branding');
 
-  seedShop('free-shop', 'free_trial', { productCount: 9 });
-  for (let i = 1; i <= 9; i++) records.set(`shops/free-shop/products/p-${i}`, { ownerUid: 'owner-1', name: `p-${i}` });
-  const freeProduct = await call({ action: 'create', storeId: 'free-shop', product: product('المنتج العاشر في التجربة') });
-  assert.strictEqual(freeProduct.statusCode, 200, 'the free trial can publish up to 10 products');
-  const freeQuota = await call({ action: 'create', storeId: 'free-shop', product: product('منتج التجربة الحادي عشر') });
-  assert.strictEqual(freeQuota.statusCode, 409, 'the free trial product limit is still enforced server-side');
-
   seedShop('super-shop', 'super_plus', { productCount: 75 });
   for (let i = 1; i <= 75; i++) records.set(`shops/super-shop/products/p-${i}`, { ownerUid: 'owner-1', name: `p-${i}` });
   const superBranding = await call({ action: 'update-settings', storeId: 'super-shop', settings: { themeColor: '#334455', announcementText: 'رسالة المتجر' } });

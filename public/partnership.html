@@ -47,7 +47,7 @@
 <body>
   <header class="top"><a class="brand" href="/"><span class="mark">L</span><span>LOVARA <small>باقات الشراكة</small></span></a><a class="back" href="/">العودة إلى LOVARA</a></header>
   <main class="wrap">
-    <section class="hero"><div class="eyebrow">برنامج الشراكة</div><h1>اختار باقتك وابدأ البيع.</h1><p>اختار باقة تناسب حجم متجرك. يتفعّل المتجر تلقائيًا بعد نجاح الدفع عبر Visa. المراجعة اليدوية مخصصة للتجربة المجانية لمدة 7 أيام فقط.</p></section>
+    <section class="hero"><div class="eyebrow">برنامج الشراكة</div><h1>اختار باقتك وابدأ البيع.</h1><p>اختار باقة تناسب حجم متجرك. يتفعّل المتجر تلقائيًا بعد نجاح الدفع عبر Visa. الدفع عبر Visa أو فودافون كاش متاح حسب الباقة.</p></section>
     <section class="auth-gate" id="partnerAuthGate" aria-labelledby="partnerAuthTitle">
       <div class="auth-copy">
         <div class="eyebrow">خطوتك الأولى مع LOVARA</div>
@@ -85,7 +85,6 @@
         <h2>باقات الشراكة</h2>
         <p class="lead"><strong>عرض افتتاح LOVARA لأول 20 متجر فقط.</strong> الأسعار الآن: 50 جنيه للشهر، 150 جنيه لـ3 أشهر، و275 جنيه لـ6 أشهر. بعد اكتمال العدد تصبح الأسعار 75 و220 و350 جنيه. المبلغ النهائي يظهر بوضوح قبل الدفع.</p>
         <div class="plans" id="planChoices" role="group" aria-label="اختيار باقة الشراكة">
-          <button class="plan-card" type="button" data-plan="free_trial" aria-pressed="false"><span class="plan-badge">تجربة</span><strong>مجانية</strong><span class="term">7 أيام</span><span class="amount">0 جنيه</span><small>حتى 10 منتجات · بدون تحويل أو بطاقة</small></button>
           <button class="plan-card" type="button" data-plan="plus" aria-pressed="false"><span class="plan-badge">أول 20 متجر</span><strong>Plus</strong><span class="term">شهر واحد</span><span class="amount">50 جنيه</span><small>منتجات غير محدودة · صفحة مستقلة وإدارة الطلبات</small></button>
           <button class="plan-card" type="button" data-plan="super_plus" aria-pressed="false"><span class="plan-badge">أول 20 متجر</span><strong>Super Plus</strong><span class="term">3 أشهر</span><span class="amount">150 جنيه</span><small>منتجات غير محدودة · تخصيص ألوان المتجر ورسالة الترحيب</small></button>
           <button class="plan-card" type="button" data-plan="premium" aria-pressed="false"><span class="plan-badge">أول 20 متجر</span><strong>Premium</strong><span class="term">6 أشهر</span><span class="amount">275 جنيه</span><small>منتجات غير محدودة · واجهة وخصومات بعدّاد ودعم 24 ساعة</small></button>
@@ -103,7 +102,6 @@
           </div>
           <div id="visaPanel" class="panel" hidden><button class="btn visa" id="startVisa" type="button">الدفع عبر Visa</button><p class="loading" id="loading">جارٍ تجهيز بوابة الدفع الآمنة...</p><div class="xpay-box" id="xpayBox"><div id="xpay-payment-element"></div><p class="xpay-message">بيانات البطاقة لا تمر على LOVARA.</p><button class="btn visa" id="confirmVisa" type="button" style="margin-top:12px" disabled>إتمام الدفع بأمان</button></div><p class="secure">دفع مشفّر وآمن عبر XPay</p></div>
           <div id="vodafonePanel" class="panel" hidden><strong>حوّلي قيمة الباقة عبر فودافون كاش</strong><div class="number"><span>رقم التحويل</span><b>01066730225</b><button id="copyNumber" type="button">نسخ</button></div><p class="lead" id="vodafoneInstructions" style="margin:0 0 14px">حوّلي المبلغ الظاهر، احتفظي بصورة التحويل، ثم أرسليها على واتساب.</p><a class="btn whatsapp" id="whatsappLink" href="#" target="_blank" rel="noopener">إرسال صورة التحويل على واتساب ↗</a></div>
-          <div id="freePanel" class="panel" hidden><p class="lead">الباقة المجانية مدتها 7 أيام ولا تحتاج دفعًا. بعد إرسال الطلب ستراجعه إدارة LOVARA قبل تفعيل المتجر.</p><button class="btn visa" id="activateFreeTrial" type="button">إرسال طلب الباقة المجانية</button></div>
         </div>
         <div id="notice" class="notice" role="status" aria-live="polite"></div>
       </section>

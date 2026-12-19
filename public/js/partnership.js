@@ -24,8 +24,6 @@
   let paymentElement = null;
   let paymentReady = false;
   let lockedPlan = false;
-  let trialUsed = false;
-  let trialEligibilityError = false;
 
   function showNotice(message, isError = false) {
     notice.textContent = message;
@@ -39,21 +37,6 @@
     notice.classList.remove('show');
   }
 
-  function updateTrialCard() {
-    const button = document.querySelector('[data-plan="free_trial"]');
-    if (!button) return;
-    const selected = selectedPlan?.id === 'free_trial';
-    const unavailable = trialUsed || trialEligibilityError;
-    button.disabled = unavailable || (lockedPlan && !selected);
-    if (trialUsed) {
-      button.querySelector('small').textContent = 'تم استخدام التجربة المجانية لهذا الحساب';
-      button.title = 'التجربة المجانية متاحة مرة واحدة فقط لكل حساب';
-    } else if (trialEligibilityError) {
-      button.querySelector('small').textContent = 'تعذر التحقق من أهلية التجربة؛ أعيدي تحميل الصفحة';
-      button.title = 'تعذر التحقق من أهلية التجربة';
-    }
-  }
-
   function amountText(plan) {
     return `${Number(plan?.amount || 0)} جنيه`;
   }
@@ -61,11 +44,10 @@
   function renderSummary(plan) {
     $('summaryPrice').textContent = amountText(plan);
     const productLabel = plan.productLimit === null ? 'منتجات غير محدودة' : `حتى ${plan.productLimit} منتج`;
-    if (plan.id === 'free_trial') $('summaryTerm').textContent = `تجربة مجانية · ${productLabel} · 7 أيام`;
-    else $('summaryTerm').textContent = `${plan.durationMonths} ${plan.durationMonths === 1 ? 'شهر' : 'أشهر'} · ${productLabel}`;
+    $('summaryTerm').textContent = `${plan.durationMonths} ${plan.durationMonths === 1 ? 'شهر' : 'أشهر'} · ${productLabel}`;
     const perks = $('summaryPerks');
     if (perks) perks.textContent = (plan.perks || []).join(' · ');
-    if (plan.id !== 'free_trial') {
+    {
       $('startVisa').textContent = `افتحي بوابة Visa — ${amountText(plan)}`;
       $('vodafoneInstructions').textContent = `حوّلي ${amountText(plan)} إلى الرقم الموضح، احتفظي بصورة التحويل، ثم أرسليها على واتساب لمراجعتها.`;
     }
@@ -84,25 +66,15 @@
   function selectPlan(planId, clear = true) {
     const plan = plans[planId];
     if (!plan || (lockedPlan && selectedPlan && selectedPlan.id !== planId)) return;
-    if (planId === 'free_trial' && trialUsed && selectedPlan?.id !== 'free_trial') {
-      showNotice('تم استخدام التجربة المجانية لهذا الحساب من قبل. يمكنك اختيار إحدى الباقات المدفوعة.', true);
-      return;
-    }
     selectedPlan = plan;
     document.querySelectorAll('[data-plan]').forEach(button => {
       const active = button.dataset.plan === planId;
       button.setAttribute('aria-pressed', String(active));
       button.disabled = lockedPlan && !active;
     });
-    updateTrialCard();
     $('paymentArea').classList.remove('hidden');
     renderSummary(plan);
-    if (plan.id === 'free_trial') {
-      paymentMethods.hidden = true;
-      visaPanel.hidden = true;
-      vodafonePanel.hidden = true;
-      freePanel.hidden = false;
-    } else {
+    {
       paymentMethods.hidden = false;
       freePanel.hidden = true;
       selectMethod(selectedMethod || 'visa');
@@ -116,7 +88,6 @@
     if (application.status === 'rejected') return 'تم رفض الطلب السابق. يمكنك تعديل البيانات وإرسال طلب جديد.';
     if (paymentStatus === 'paid') return 'تم تأكيد الدفع الإلكتروني وتفعيل المتجر تلقائيًا. افتحي لوحة الشريك لإدارته.';
     if (paymentStatus === 'manual_review') return 'تم تسجيل تحويل فودافون كاش. أرسلي صورة الإيصال على واتساب وانتظري مراجعة الإدارة.';
-    if (paymentStatus === 'free_trial') return 'تم إرسال طلب الباقة المجانية لمدة 7 أيام. ينتظر مراجعة الإدارة.';
     if (paymentStatus === 'awaiting_payment' || paymentStatus === 'creating_checkout') return 'هناك عملية دفع Visa قيد الانتظار. لا تبدئي عملية دفع أخرى حتى تتضح حالتها.';
     return 'بيانات متجرك محفوظة. اختاري الباقة وطريقة الدفع لإكمال الطلب.';
   }
@@ -147,14 +118,10 @@
         storeName.value = application.storeName || '';
         supportPhone.value = application.supportPhone || '';
         lockApplicationFields();
-        const hasPaymentState = ['awaiting_payment', 'creating_checkout', 'manual_review', 'paid', 'paid_manual', 'free_trial'].includes(String(application.paymentStatus || ''));
+        const hasPaymentState = ['awaiting_payment', 'creating_checkout', 'manual_review', 'paid', 'paid_manual'].includes(String(application.paymentStatus || ''));
         if (hasPaymentState) lockedPlan = true;
         if (plans[application.planId]) selectPlan(application.planId, false);
         if (application.paymentMethod === 'vodafone_cash') selectMethod('vodafone');
-        if (application.paymentStatus === 'free_trial') {
-          $('activateFreeTrial').disabled = true;
-          $('activateFreeTrial').textContent = 'تم إرسال طلب التجربة';
-        }
         showNotice(describeApplication(application), false);
       } else if (application.status === 'approved') {
         currentApplication = application;
@@ -167,42 +134,6 @@
       }
     } catch (error) {
       console.warn('[LOVARA partnership] Could not load existing request:', error.message);
-    }
-  }
-
-  async function loadTrialEligibility(user) {
-    try {
-      const token = await user.getIdToken();
-      const response = await fetch('/api/xpay/create-partnership-checkout', {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'trial-status' })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'تعذر التحقق من أهلية التجربة.');
-      trialUsed = data.used === true;
-      trialEligibilityError = false;
-      updateTrialCard();
-      if (trialUsed && currentApplication?.paymentStatus === 'free_trial') {
-        $('activateFreeTrial').disabled = true;
-        $('activateFreeTrial').textContent = 'تم إرسال طلب التجربة';
-      } else if (trialUsed && selectedPlan?.id === 'free_trial') {
-        $('activateFreeTrial').disabled = true;
-        $('activateFreeTrial').textContent = 'التجربة مستخدمة سابقًا';
-      } else if (trialUsed && (!currentApplication || currentApplication.status === 'rejected')) {
-        showNotice('تم استخدام التجربة المجانية لهذا الحساب من قبل. يمكنك اختيار إحدى الباقات المدفوعة.', true);
-      }
-    } catch (error) {
-      trialEligibilityError = true;
-      updateTrialCard();
-      if (selectedPlan?.id === 'free_trial' && currentApplication?.paymentStatus !== 'free_trial') {
-        $('activateFreeTrial').disabled = true;
-        $('activateFreeTrial').textContent = 'تعذر التحقق من الأهلية';
-      }
-      if (!currentApplication || currentApplication.status !== 'approved') {
-        showNotice(error.message || 'تعذر التحقق من أهلية التجربة. أعيدي المحاولة لاحقًا.', true);
-      }
     }
   }
 
@@ -268,7 +199,7 @@
   }
 
   async function beginVisaCheckout() {
-    if (!selectedPlan || selectedPlan.id === 'free_trial') return showNotice('اختاري باقة مدفوعة لاستخدام Visa.', true);
+    if (!selectedPlan) return showNotice('اختاري باقة أولاً.', true);
     if (!(await ensureApplication())) return;
     clearNotice();
     $('loading').classList.add('show');
@@ -314,7 +245,7 @@
 
   async function chooseVodafoneCash(event) {
     event.preventDefault();
-    if (!selectedPlan || selectedPlan.id === 'free_trial') return showNotice('اختاري باقة مدفوعة لاستخدام فودافون كاش.', true);
+    if (!selectedPlan) return showNotice('اختاري باقة أولاً.', true);
     const popup = window.open('about:blank', '_blank');
     if (!(await ensureApplication())) { popup?.close(); return; }
     try {
@@ -343,32 +274,6 @@
     }
   }
 
-  async function activateFreeTrial() {
-    if (!selectedPlan || selectedPlan.id !== 'free_trial') return showNotice('اختاري الباقة المجانية أولاً.', true);
-    if (!(await ensureApplication())) return;
-    const button = $('activateFreeTrial');
-    button.disabled = true;
-    try {
-      await sendAction('free-trial');
-      currentApplication = { ...(currentApplication || {}), planId: 'free_trial', paymentMethod: 'free_trial', paymentStatus: 'free_trial', status: 'pending' };
-      lockedPlan = true;
-      document.querySelectorAll('[data-plan]').forEach(item => { item.disabled = item.dataset.plan !== 'free_trial'; });
-      button.disabled = true;
-      button.textContent = 'تم إرسال طلب التجربة';
-      showNotice('تم إرسال طلب الباقة المجانية لمدة 7 أيام. ستفعّل الإدارة المتجر بعد مراجعة الطلب.');
-    } catch (error) {
-      const alreadyUsed = String(error.message || '').includes('التجربة المجانية');
-      if (alreadyUsed) {
-        trialUsed = true;
-        updateTrialCard();
-        button.disabled = true;
-        button.textContent = 'التجربة مستخدمة سابقًا';
-      } else {
-        button.disabled = false;
-      }
-      showNotice(error.message || 'تعذر إرسال طلب الباقة المجانية.', true);
-    }
-  }
 
   visaMethod.addEventListener('click', () => selectMethod('visa'));
   vodafoneMethod.addEventListener('click', () => selectMethod('vodafone'));
@@ -376,7 +281,6 @@
   document.querySelectorAll('[data-plan]').forEach(button => button.addEventListener('click', () => selectPlan(button.dataset.plan)));
   $('startVisa').addEventListener('click', beginVisaCheckout);
   $('confirmVisa').addEventListener('click', confirmVisaPayment);
-  $('activateFreeTrial').addEventListener('click', activateFreeTrial);
   $('whatsappLink').addEventListener('click', chooseVodafoneCash);
   updateWhatsapp();
   $('copyNumber').addEventListener('click', async () => {
@@ -388,7 +292,6 @@
     currentUser = user;
     if (user) {
       await loadApplication(user);
-      await loadTrialEligibility(user);
     }
     else showNotice('سجّلي الدخول إلى حساب LOVARA لإرسال طلب الشراكة.', true);
   });
